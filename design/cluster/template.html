@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>계기판 미리보기 v3</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+%%FONTS%%
+body{margin:0;background:#0b0b0d;color:#cfd3da;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.wrap{max-width:1600px;margin:0 auto;padding:16px}
+.stage{background:#000;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px #222}
+svg#cl{display:block;width:100%;height:auto}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin-top:14px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;width:100%}
+.modes button,.btn{background:#16181d;color:#cfd3da;border:1px solid #333;border-radius:8px;padding:7px 14px;margin-right:6px;cursor:pointer;font-size:14px}
+.modes button.on{border-color:#4ab3fd;color:#fff}
+label.s{display:flex;align-items:center;gap:8px}
+label.s input[type=range]{width:140px}
+.note{font-size:12.5px;color:#8a8f99;margin-top:12px;line-height:1.7}
+#cl text{font-family:'SE',sans-serif}
+h4{margin:6px 0 0;font-size:12px;color:#7d838d;font-weight:600;width:100%}
+</style></head><body><div class="wrap">
+<div class="stage">%%SVG%%</div>
+<div class="ctl">
+ <div class="row"><div class="modes"><button data-m="eco">ECO PRO</button><button data-m="comfort" class="on">COMFORT</button><button data-m="sport">SPORT</button><button data-m="sportp">SPORT+</button></div>
+  <label class="s"><input id="i_demo" type="checkbox" checked> 데모 주행</label>
+  <label class="s">전환 시간 <input id="i_dur" type="range" min="300" max="1500" step="50" value="600"><span id="o_dur">600</span> ms</label></div>
+ <h4>직접 조절 (데모 주행을 끄면 적용)</h4>
+ <div class="row">
+  <label class="s">속도 <input id="i_spd" type="range" min="0" max="280" value="72"><span id="o_spd">72</span></label>
+  <label class="s">RPM <input id="i_rpm" type="range" min="0" max="7600" step="50" value="2400"><span id="o_rpm">2400</span></label>
+  <label class="s">실시간 연비 <input id="i_eco" type="range" min="0" max="60" step="0.1" value="12.3"><span id="o_eco">12.3</span></label>
+  <label class="s"><input id="i_regen" type="checkbox"> 회수 중</label>
+  <label class="s">평균 연비 <input id="i_avg" type="range" min="3" max="25" step="0.1" value="12.5"><span id="o_avg">12.5</span></label>
+  <label class="s">보너스 <input id="i_bonus" type="range" min="0" max="60" step="0.1" value="3"><span id="o_bonus">3</span> km</label>
+  <button class="btn" id="b_refuel">주유(보너스 초기화)</button>
+  <label class="s">마력 <input id="i_hp" type="range" min="0" max="400" value="120"><span id="o_hp">120</span></label>
+  <label class="s">토크 <input id="i_tq" type="range" min="0" max="60" step="0.5" value="22"><span id="o_tq">22</span></label>
+  <label class="s">오일 <input id="i_oil" type="range" min="50" max="150" value="96"><span id="o_oil">96</span></label>
+  <label class="s">연료 <input id="i_fuel" type="range" min="0" max="100" value="62"><span id="o_fuel">62</span>%</label>
+ </div>
+ <h4>ACC</h4>
+ <div class="row">
+  <label class="s"><input id="a_on" type="checkbox" checked> ACC 동작</label>
+  <label class="s"><input id="a_car" type="checkbox" checked> 앞차 감지</label>
+  <label class="s">차간거리 <input id="a_dist" type="range" min="1" max="4" value="3"><span id="o_dist">3</span></label>
+  <label class="s"><input id="a_lane" type="checkbox" checked> 차선 인식</label>
+  <label class="s"><input id="a_wheel" type="checkbox" checked> 조향 보조</label>
+  <label class="s">설정 속도 <input id="a_set" type="range" min="30" max="210" step="10" value="110"><span id="o_set">110</span></label>
+ </div>
+</div>
+<div class="note">보내 주신 SVG 좌표를 그대로 썼어요. 색은 파일에 칠한 값 기준이고, 글로우·그림자·그라데이션은 아직 넣지 않았어요(같이 맞춰 갈 부분).
+스포츠의 판(0~7)·띠(0~260)와 에코 띠(0·15·30·45), 보너스 0~5·0~10·0~50 단계 숫자는 아직 그림이 없어서 Saira Expanded ExtraBold 글자로 임시로 넣었어요.
+시프트 게이지는 SPORT+에서만 보이게 했어요. 지도 칸은 비워 뒀어요(480×430).</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const svg=$('cl');
+const K=0.4905; // 모든 사선 게이지 공통 기울기 (세로 1px당 가로)
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const eIn=t=>t*t*t, eOut=t=>1-Math.pow(1-t,3), eIO=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+/* ---------- 헬퍼 ---------- */
+let clipN=0;
+function clipRect(el){ // el에 가로 전체 사각형 클립을 붙이고 rect를 돌려줌
+  const cp=document.createElementNS(NS,'clipPath'); cp.id='cp'+(clipN++); cp.setAttribute('clipPathUnits','userSpaceOnUse');
+  const r=document.createElementNS(NS,'rect'); r.setAttribute('x',0); r.setAttribute('width',1920); cp.appendChild(r);
+  svg.insertBefore(cp,svg.firstChild); el.setAttribute('clip-path',`url(#${cp.id})`); return r;
+}
+function fillUp(r,yBottom,yTop,f){ // 아래(yBottom)에서 위로 f(0~1)만큼
+  const y=lerp(yBottom,yTop,clamp(f)); r.setAttribute('y',y); r.setAttribute('height',Math.max(0,yBottom+40-y));
+}
+function fillDown(r,yTop,yBottom,f){ // 위에서 아래로
+  const y=lerp(yTop,yBottom,clamp(f)); r.setAttribute('y',yTop-40); r.setAttribute('height',Math.max(0,y-(yTop-40)));
+}
+function slide(el,dy,dx=0){ el.setAttribute('transform',`translate(${(-K*dy+dx).toFixed(2)} ${dy.toFixed(2)})`); }
+function wrap(ids,id){ const g=document.createElementNS(NS,'g'); g.id=id; const first=$(ids[0]); first.parentNode.insertBefore(g,first); ids.forEach(i=>g.appendChild($(i))); return g; }
+function paint(el,color){ el.querySelectorAll('path,polygon,rect').forEach(p=>p.setAttribute('fill',color)); if(el.matches('path,polygon,rect'))el.setAttribute('fill',color); }
+function anchorText(t,mode){ // 현재 위치를 기준으로 정렬 기준 바꾸기
+  const b=t.getBBox(); const m=t.getAttribute('transform').match(/matrix\(1 0 0 1 ([\d.]+) ([\d.]+)\)/);
+  const tx=+m[1], y=+m[2]; let x=tx+(mode==='middle'?b.x+b.width/2:mode==='end'?b.x+b.width:b.x);
+  t.setAttribute('transform',`translate(${x} ${y})`); t.setAttribute('text-anchor',mode);
+}
+function clusters(g){ // 윤곽선 숫자를 줄 단위로 묶어 자리(bbox) 목록 만들기
+  const bs=[...g.querySelectorAll('path,polygon')].map(p=>p.getBBox());
+  const out=[]; bs.sort((a,b)=>(a.y+a.height/2)-(b.y+b.height/2));
+  bs.forEach(b=>{const cy=b.y+b.height/2; let c=out.find(o=>Math.abs(o.cy-cy)<9);
+    if(!c){out.push({cy,x0:b.x,x1:b.x+b.width,y0:b.y,y1:b.y+b.height});}
+    else{c.x0=Math.min(c.x0,b.x);c.x1=Math.max(c.x1,b.x+b.width);c.y0=Math.min(c.y0,b.y);c.y1=Math.max(c.y1,b.y+b.height);}});
+  return out.sort((a,b)=>b.cy-a.cy); // 아래(0)부터
+}
+let CAP=0.7;
+function measureCap(){ const c=document.createElement('canvas').getContext('2d'); c.font="800 100px SE"; const m=c.measureText('0'); CAP=(m.actualBoundingBoxAscent||70)/100; }
+function textSet(parent,slots,labels,anchor,color){ // 임시 숫자 세트
+  const g=document.createElementNS(NS,'g');
+  slots.forEach((s,i)=>{ if(labels[i]==null)return; const t=document.createElementNS(NS,'text');
+    const h=s.y1-s.y0, fs=h/CAP; t.setAttribute('font-size',fs.toFixed(1)); t.setAttribute('font-weight',800);
+    t.setAttribute('text-anchor',anchor); t.setAttribute('x',anchor==='end'?s.x1:anchor==='middle'?(s.x0+s.x1)/2:s.x0); t.setAttribute('y',s.y1); t.setAttribute('fill',color);
+    t.textContent=labels[i]; g.appendChild(t); });
+  parent.appendChild(g); return g;
+}
+
+/* ---------- 색 ---------- */
+const PAL={
+ red :{frame:'#C11414',fill:'#C11414',bg:'#590E0E',lab:'#FCC3C3'},
+ blue:{frame:'#004FFF',fill:'#004FFF',bg:'#262D44',lab:'#B6C7FF'},
+ cyan:{frame:'#00C9FF',fill:'#00C9FF',bg:'#123B4A',lab:'#BDF1FF'}};
+const ROLES={eco:['spd','eco'],comfort:['spd','rpm'],sport:['rpm','spd'],sportp:['rpm','spd']}; // [판, 띠]
+const BANDCOL={eco:'cyan',comfort:'blue',sport:'red',sportp:'red'};
+const NAMES={eco:'ECO PRO',comfort:'COMFORT',sport:'SPORT',sportp:'SPORT+'};
+const REDZ={eco:'red_eco',comfort:'red_comfort',sport:'red_sport',sportp:'red_sport'};
+const SPD=[0,20,40,60,100,140,200,260];
+function spdIdx(v){ if(v>=260)return Math.min(8,7+(v-260)/60); for(let i=0;i<7;i++)if(v<=SPD[i+1])return i+(v-SPD[i])/(SPD[i+1]-SPD[i]); return 0; }
+function idxOf(role,V){ return role==='spd'?spdIdx(V.spd):role==='rpm'?V.rpm/1000:V.eco/7.5; }
+
+/* ---------- 초기화 ---------- */
+let G={};
+function init(){
+  measureCap();
+  ['panel_main','panel_left','panel_right'].forEach(i=>$(i)&&($(i).style.display='none')); // bg와 같은 면이라 숨김
+  // 띠: 숫자 빼고 한 묶음으로 이동
+  G.band=wrap(['band_bg','band_frame','band_fill','band_ticks','band_red_zone','needle_band'],'band_move');
+  G.cBand=clipRect($('band_fill')); G.cPlate=clipRect($('plate_fill'));
+  // 숫자 세트
+  const pSlots=clusters($('plate_labels')), bSlots=clusters($('band_labels'));
+  G.LS={plate:{spd:$('plate_labels'),rpm:textSet($('30_plate'),pSlots,['0','1','2','3','4','5','6','7'],'middle',PAL.red.lab)},
+        band:{rpm:$('band_labels'),spd:textSet($('20_band'),bSlots,SPD.map(String),'start',PAL.blue.lab),
+              eco:textSet($('20_band'),bSlots,['0',null,'15',null,'30',null,'45',null],'start',PAL.blue.lab)}};
+  // 바늘이 숫자 위로 오도록 판 바늘을 맨 위로
+  $('30_plate').appendChild($('needle_plate'));
+  // 텍스트 정렬
+  anchorText($('speed_value').querySelector('text'),'middle');
+  anchorText($('mode_name').querySelector('text'),'middle');
+  anchorText($('avg_ref_text'),'end'); anchorText($('bonus_text'),'end');
+  anchorText($('avg_value').querySelector('text'),'end'); anchorText($('acc_set_value'),'end');
+  G.speedT=$('speed_value').querySelector('text'); G.gearT=$('gear').querySelector('text'); G.modeT=$('mode_name').querySelector('text');
+  // 빨간 영역
+  G.cAvg=clipRect($('avg_fill')); G.cBat=clipRect($('avg_battery_fill'));
+  G.cBonus=clipRect($('bonus_fill')); G.cHp=clipRect($('hp_fill')); G.cTq=clipRect($('tq_fill'));
+  G.cOil=clipRect($('oil_fill')); G.cFuel=clipRect($('fuel_fill')); G.cInd=clipRect($('ind_fill'));
+  G.bonusLab={25:$('bonus_labels')}; const bs=clusters($('bonus_labels'));
+  [5,10,50].forEach(S=>{const g=textSet($('red_eco'),bs,[0,1,2,3,4,5].map(i=>String(i*S/5)),'start','#E6E6E6'); g.style.opacity=0; G.bonusLab[S]=g;});
+  G.bonusLabWrap=wrap(['bonus_labels'],'bonus_lab_wrap'); Object.values(G.bonusLab).forEach(g=>{if(g.id!=='bonus_labels')G.bonusLabWrap.appendChild(g);});
+  // 지도 자리 표시
+  const mt=document.createElementNS(NS,'text'); mt.setAttribute('x',960); mt.setAttribute('y',370); mt.setAttribute('text-anchor','middle');
+  mt.setAttribute('font-size',22); mt.setAttribute('font-weight',700); mt.setAttribute('fill','#2a2f3a'); mt.textContent='MAP 480×430'; $('10_base').appendChild(mt);
+  applyColors('comfort'); setRoleLabels('comfort',true);
+  Object.keys(REDZ).forEach(m=>{$(REDZ[m]).style.opacity=(REDZ[m]===REDZ.comfort)?1:0;});
+  $('sport_plus_rpm_ind').style.opacity=0;
+}
+
+/* ---------- 상태 ---------- */
+let MODE='comfort', anim=null, DUR=600, FREEZE=null;
+const V={spd:72,rpm:2400,eco:12.3,regen:false,avg:12.5,bonus:3,hp:120,tq:22,oil:96,fuel:62};
+const D={pi:0,bi:0,eco:0,bat:0,bonus:0,hp:0,tq:0,oil:96,fuel:62}; // 화면에 보이는(부드럽게 따라가는) 값
+let STAGE=5, stageAnim=null, flashT=-9;
+
+function applyColors(m){
+  const c=PAL[BANDCOL[m]];
+  $('band_bg').querySelector('polygon').setAttribute('fill',c.bg);
+  paint($('band_frame'),c.frame); paint($('band_fill'),c.fill); paint($('band_ticks'),c.frame);
+  ['rpm','spd','eco'].forEach(k=>{const g=G.LS.band[k]; g.querySelectorAll('text').forEach(t=>t.setAttribute('fill',c.lab)); if(k==='rpm')paint(g,c.lab);});
+  $('band_red_zone').style.display=(ROLES[m][1]==='rpm')?'':'none';
+}
+function setRoleLabels(m,instant){
+  const [p,b]=ROLES[m];
+  for(const k in G.LS.plate)G.LS.plate[k].style.opacity=(k===p)?1:0;
+  for(const k in G.LS.band)G.LS.band[k].style.opacity=(k===b)?1:0;
+}
+function setMode(m){
+  if(m===MODE&&!anim)return;
+  const from=anim?anim.to:MODE; anim={from,to:m,t0:performance.now(),swapped:false};
+  document.querySelectorAll('.modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+}
+document.querySelectorAll('.modes button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+window._freeze=(m,u)=>{ if(!(anim&&anim.to===m))setMode(m); FREEZE=u; };
+
+/* ---------- 데모 주행 ---------- */
+let demoT=0, prevSpd=72;
+function demo(dt){
+  if(!(dt>0))return; demoT+=dt;
+  const s=Math.max(0,95+70*Math.sin(demoT*0.23)+25*Math.sin(demoT*0.61));
+  const acc=(s-prevSpd)/dt; prevSpd=s; V.spd=s;
+  const gears=[0,22,45,70,100,135,175,230]; let g=1; while(g<7&&s>gears[g])g++;
+  const lo=gears[g-1],hi=gears[g]; V.rpm=Math.max(800,1300+(s-lo)/(hi-lo)*(MODE.startsWith('sport')?5600:3400));
+  V.gear=g; V.regen=acc<-2;
+  const load=clamp(0.25+acc/12);
+  V.eco=V.regen?60:clamp(38-load*30-s*0.05,3,59);
+  V.avg+= (V.eco-V.avg)*0.002; V.hp=clamp(V.rpm/6500*387*(0.35+load*0.8),0,400); V.tq=clamp(V.hp/387*52+load*8,0,60);
+  if(MODE==='eco'&&V.eco>14)V.bonus+=dt*0.9; else if(acc>6)V.bonus=Math.max(0,V.bonus-dt*0.4);
+  V.oil=lerp(V.oil,104,dt*0.05); V.fuel=Math.max(5,V.fuel-dt*0.05);
+}
+
+/* ---------- 매 프레임 ---------- */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  if($('i_demo').checked)demo(dt); else readInputs();
+  // 전환 진행도
+  let u=1, from=MODE, to=MODE;
+  if(anim){ u=FREEZE!=null?FREEZE:clamp((now-anim.t0)/DUR); from=anim.from; to=anim.to;
+    if(u>=0.5&&!anim.swapped){anim.swapped=true; MODE=to; applyColors(to); setRoleLabels(to);}
+    if(u>=1&&FREEZE==null){anim=null;} }
+  const outP=clamp(u/0.45), inP=clamp((u-0.55)/0.45);
+  const gate=!anim?1:(u<0.45?1-eIn(outP):u<0.55?0:eOut(inP));
+  const shift=!anim?0:(u<0.5?-104*eIO(outP):-104*(1-eIO(inP)));
+  const cur=anim?(u<0.5?from:to):MODE;
+  const [pr,br]=ROLES[cur];
+  // 숫자 세트 밀기 (바뀌는 쪽만)
+  const pChange=anim&&ROLES[from][0]!==ROLES[to][0], bChange=anim&&ROLES[from][1]!==ROLES[to][1];
+  const lp=u<0.5?outP:1-inP; // 0→1 나감, 1→0 들어옴
+  for(const k in G.LS.plate){const g=G.LS.plate[k]; const on=k===pr; g.style.opacity=on?(pChange?1-eIO(lp):1):0; g.setAttribute('transform',on&&pChange?`translate(${-44*eIO(lp)} 0)`:'');}
+  for(const k in G.LS.band){const g=G.LS.band[k]; const on=k===br; g.style.opacity=on?(bChange?1-eIO(lp):1):0; g.setAttribute('transform',on&&bChange?`translate(${44*eIO(lp)} 0)`:'');}
+  G.band.setAttribute('transform',`translate(${shift} 0)`);
+  // 판·띠 값
+  const sm=k=>1-Math.exp(-dt*k);
+  D.pi=lerp(D.pi,idxOf(pr,V),sm(9)); D.bi=lerp(D.bi,idxOf(br,V),sm(9));
+  const pI=D.pi*gate, bI=D.bi*gate;
+  fillUp(G.cPlate,609.8,104.96,pI/8); slide($('needle_plate'),-pI*63.1);
+  fillUp(G.cBand,569.8,144.95,bI/8); slide($('needle_band'),-bI*53.1);
+  // 읽기 정보
+  G.speedT.textContent=Math.round(V.spd); G.gearT.textContent='D'+(V.gear||3);
+  const mo=!anim?1:(u<0.35?1:u<0.5?1-(u-0.35)/0.15:u<0.65?(u-0.5)/0.15:1);
+  G.modeT.textContent=NAMES[cur]; G.modeT.style.opacity=mo;
+  // 빨간 영역: 그룹 교차 페이드
+  for(const m of ['comfort','eco','sport']){const id=REDZ[m]; let o=(REDZ[cur]===id)?1:0;
+    if(anim&&REDZ[from]!==REDZ[to]){ if(id===REDZ[from])o=u<0.5?1-clamp((u-0.25)/0.25):0; else if(id===REDZ[to])o=u<0.5?0:clamp((u-0.5)/0.25); }
+    $(id).style.opacity=o;}
+  // 컴포트: 실시간 연비(위→아래), 회수 배터리
+  D.eco=lerp(isFinite(D.eco)?D.eco:0,V.eco,sm(6)); const ev=D.eco*gate;
+  fillDown(G.cAvg,195.93,435.64,ev/60); slide($('avg_ref'),(ev/60)*(435.64-195.93));
+  $('avg_ref_text').textContent=(V.regen?'—':ev.toFixed(1));
+  D.bat=lerp(D.bat,V.regen?1:0,sm(5)); fillDown(G.cBat,437.64,496.82,D.bat*gate);
+  $('avg_battery_icon').style.opacity=0.35+0.65*D.bat;
+  $('avg_value').querySelector('text').textContent=V.avg.toFixed(1);
+  // 에코: 보너스 (오토 레인지)
+  const need=[5,10,25,50].find(S=>V.bonus<=S)||50;
+  if(need>STAGE&&!stageAnim){stageAnim={from:STAGE,to:need,t0:now}; flashT=now;}
+  if(stageAnim){const p=clamp((now-stageAnim.t0)/420); const sw=p>=0.5; if(sw)STAGE=stageAnim.to;
+    const a=p<0.5?p*2:(1-p)*2; for(const S in G.bonusLab){const g=G.bonusLab[S]; const on=+S===(sw?stageAnim.to:stageAnim.from); g.style.opacity=on?1-eIO(a):0; g.setAttribute('transform',on?`translate(${30*eIO(a)} 0)`:'');}
+    if(p>=1)stageAnim=null;}
+  else for(const S in G.bonusLab){const g=G.bonusLab[S]; g.style.opacity=+S===STAGE?1:0; g.removeAttribute('transform');}
+  D.bonus=lerp(D.bonus,clamp(V.bonus/STAGE),sm(5)); const bf=D.bonus*gate;
+  fillUp(G.cBonus,491.7,190.81,bf); const dyB=-bf*(491.7-190.81); slide($('bonus_needle'),dyB); slide($('bonus_num'),dyB);
+  $('bonus_text').textContent=V.bonus.toFixed(1);
+  const fl=Math.max(0,1-(now-flashT)/480), flc=fl>0?Math.min(1,(now-flashT)/80):0;
+  $('bonus_frame').style.filter=$('bonus_fill').style.filter=fl>0?`brightness(${1+1.6*flc*fl}) drop-shadow(0 0 ${10*fl}px #9fe6ff)`:'';
+  // 스포츠: 마력·토크
+  D.hp=lerp(D.hp,V.hp,sm(7)); D.tq=lerp(D.tq,V.tq,sm(7));
+  const hf=D.hp/400*gate, tf=D.tq/60*gate;
+  fillUp(G.cHp,479.7,178.81,hf); slide($('hp_neddle'),-hf*300.89);
+  fillUp(G.cTq,479.7,178.81,tf); slide($('tq_neddle'),-tf*300.89);
+  // 시프트 (SPORT+)
+  const sp=cur==='sportp'?1:0; const ind=$('sport_plus_rpm_ind');
+  let io=anim&&(from==='sportp'||to==='sportp')&&from!==to?(to==='sportp'?(u<0.5?0:clamp((u-0.5)/0.3)):(u<0.5?1-clamp((u-0.2)/0.3):0)):sp;
+  const fr=clamp((V.rpm-4000)/(6800-4000)); const seg=Math.floor(fr*10+1e-6); const blink=fr>=1&&Math.floor(now/90)%2;
+  fillUp(G.cInd,579.79,340.87,(seg/10)*gate); ind.style.opacity=io*(blink?0.25:1);
+  // 보조
+  D.oil=lerp(D.oil,V.oil,sm(2)); D.fuel=lerp(D.fuel,V.fuel,sm(2));
+  fillUp(G.cOil,599.78,449.84,(D.oil-50)/100); fillUp(G.cFuel,599.78,449.84,D.fuel/100);
+  accUpdate();
+  requestAnimationFrame(frame);
+}
+function accUpdate(){
+  const on=$('a_on').checked, ACT='#00F92F', OFF='#4a505c';
+  const col=(x)=>on&&x?ACT:OFF;
+  paint($('acc_set_icon'),on?ACT:OFF); paint($('acc_car'),col($('a_car').checked));
+  const d=+$('a_dist').value; for(let i=1;i<=4;i++)paint($('acc_dist_'+i),col(i<=d));
+  paint($('acc_lane_l'),col($('a_lane').checked)); paint($('acc_lane_r'),col($('a_lane').checked));
+  paint($('acc_wheel'),col($('a_wheel').checked));
+  $('acc_set_value').textContent=on?$('a_set').value:'– – –';
+}
+function readInputs(){
+  V.spd=+$('i_spd').value; V.rpm=+$('i_rpm').value; V.eco=+$('i_eco').value; V.regen=$('i_regen').checked; if(V.regen)V.eco=60;
+  V.avg=+$('i_avg').value; V.bonus=+$('i_bonus').value; V.hp=+$('i_hp').value; V.tq=+$('i_tq').value; V.oil=+$('i_oil').value; V.fuel=+$('i_fuel').value;
+  const gears=[0,22,45,70,100,135,175,230]; let g=1; while(g<7&&V.spd>gears[g])g++; V.gear=g;
+}
+['spd','rpm','eco','avg','bonus','hp','tq','oil','fuel'].forEach(k=>{const e=$('i_'+k),o=$('o_'+k); e.oninput=()=>{o.textContent=e.value; if(k==='bonus')V.bonus=+e.value;};});
+$('a_dist').oninput=e=>$('o_dist').textContent=e.target.value; $('a_set').oninput=e=>$('o_set').textContent=e.target.value;
+$('i_dur').oninput=e=>{DUR=+e.target.value;$('o_dur').textContent=DUR;};
+$('b_refuel').onclick=()=>{V.bonus=0; $('i_bonus').value=0; $('o_bonus').textContent=0; STAGE=5; stageAnim=null;};
+document.fonts.load("800 20px SE").then(()=>document.fonts.load("900 20px SE")).then(()=>{init(); requestAnimationFrame(frame);});
+</script>
+</body></html>

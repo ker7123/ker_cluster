@@ -1,0 +1,7 @@
+# Approved texture snapshot
+
+`texture-source/` contains the 23 PNGs from the approved 2026-12-11 PC preview. They are build inputs, not temporary files. The four `left_*` textures are separate from the static backgrounds. Do not run the older `pack.py` over this snapshot: it does not implement the split Left layer.
+
+Rebuild from the snapshot using `python tools/cluster-build/rebuild_textures.py --encoder /path/to/etc2_encode.py` (NumPy and Pillow required). The external build-only ETC2 encoder is from `robertnisipeanu/idrive-apps`, commit `25251f187e49d04911e587a08513bf71736e748f`, path `native/cluster-render/tools/etc2_test/etc2_encode.py`. The encoder is not included here. This writes native ETC2 textures, decoded PNGs in ignored `preview-data/`, and the standalone preview. The rendered layout and label effects remain in `native/ker-cluster/layout.json` and `gauges.js`.
+
+Test mode asset binding with `node tools/cluster-build/test_left_fallback.js`. The real MGU must still be tested while parked before releasing this branch. The Store version remains 0.3.8 until release approval. The initial independent development commit contains all 23 regenerated ETC2s, a decoded preview and verification results. A local accelerated equivalent of the reference encoder search produced the ETC2s; differences in equal-error block tie selection may change bytes on a rebuild. See release/VERIFICATION.md.

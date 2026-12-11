@@ -1,0 +1,191 @@
+{
+  "encoder_reference": "idrive-apps@25251f187e49d04911e587a08513bf71736e748f, equivalent accelerated search in build environment",
+  "reference_sample_exact_blocks": 481,
+  "reference_sample_blocks": 512,
+  "assets": [
+    {
+      "file": "plate_labels.etc2",
+      "width": 1120,
+      "height": 476,
+      "bytes": 533120,
+      "rgb_rmse_visible": 8.81,
+      "alpha_rmse": 0.75
+    },
+    {
+      "file": "plate_mask.etc2",
+      "width": 524,
+      "height": 612,
+      "bytes": 320688,
+      "rgb_rmse_visible": 14.14,
+      "alpha_rmse": 0.29
+    },
+    {
+      "file": "band_mask.etc2",
+      "width": 516,
+      "height": 484,
+      "bytes": 249744,
+      "rgb_rmse_visible": 3.23,
+      "alpha_rmse": 0.92
+    },
+    {
+      "file": "ind.etc2",
+      "width": 180,
+      "height": 268,
+      "bytes": 48240,
+      "rgb_rmse_visible": 13.43,
+      "alpha_rmse": 0.97
+    },
+    {
+      "file": "sub_patch.etc2",
+      "width": 188,
+      "height": 152,
+      "bytes": 28576,
+      "rgb_rmse_visible": 2.58,
+      "alpha_rmse": 0.7
+    },
+    {
+      "file": "sub_mask.etc2",
+      "width": 188,
+      "height": 152,
+      "bytes": 28576,
+      "rgb_rmse_visible": 0.82,
+      "alpha_rmse": 0.84
+    },
+    {
+      "file": "needles.etc2",
+      "width": 208,
+      "height": 296,
+      "bytes": 61568,
+      "rgb_rmse_visible": 8.21,
+      "alpha_rmse": 0.52
+    },
+    {
+      "file": "base_comfort.etc2",
+      "width": 1920,
+      "height": 720,
+      "bytes": 1382400,
+      "rgb_rmse_visible": 2.39,
+      "alpha_rmse": 0.08
+    },
+    {
+      "file": "plate_patch_comfort.etc2",
+      "width": 524,
+      "height": 612,
+      "bytes": 320688,
+      "rgb_rmse_visible": 8.84,
+      "alpha_rmse": 0.56
+    },
+    {
+      "file": "band_comfort.etc2",
+      "width": 1456,
+      "height": 484,
+      "bytes": 704704,
+      "rgb_rmse_visible": 7.45,
+      "alpha_rmse": 0.46
+    },
+    {
+      "file": "left_comfort.etc2",
+      "width": 424,
+      "height": 332,
+      "bytes": 140768,
+      "rgb_rmse_visible": 3.14,
+      "alpha_rmse": 0.64
+    },
+    {
+      "file": "base_eco.etc2",
+      "width": 1920,
+      "height": 720,
+      "bytes": 1382400,
+      "rgb_rmse_visible": 2.39,
+      "alpha_rmse": 0.08
+    },
+    {
+      "file": "plate_patch_eco.etc2",
+      "width": 524,
+      "height": 612,
+      "bytes": 320688,
+      "rgb_rmse_visible": 8.84,
+      "alpha_rmse": 0.56
+    },
+    {
+      "file": "band_eco.etc2",
+      "width": 1456,
+      "height": 484,
+      "bytes": 704704,
+      "rgb_rmse_visible": 6.72,
+      "alpha_rmse": 0.44
+    },
+    {
+      "file": "left_eco.etc2",
+      "width": 424,
+      "height": 332,
+      "bytes": 140768,
+      "rgb_rmse_visible": 2.53,
+      "alpha_rmse": 0.65
+    },
+    {
+      "file": "base_sport.etc2",
+      "width": 1920,
+      "height": 720,
+      "bytes": 1382400,
+      "rgb_rmse_visible": 2.42,
+      "alpha_rmse": 0.08
+    },
+    {
+      "file": "plate_patch_sport.etc2",
+      "width": 524,
+      "height": 612,
+      "bytes": 320688,
+      "rgb_rmse_visible": 8.92,
+      "alpha_rmse": 0.59
+    },
+    {
+      "file": "band_sport.etc2",
+      "width": 1456,
+      "height": 484,
+      "bytes": 704704,
+      "rgb_rmse_visible": 6.01,
+      "alpha_rmse": 0.56
+    },
+    {
+      "file": "left_sport.etc2",
+      "width": 424,
+      "height": 332,
+      "bytes": 140768,
+      "rgb_rmse_visible": 2.12,
+      "alpha_rmse": 1.01
+    },
+    {
+      "file": "base_sportp.etc2",
+      "width": 1920,
+      "height": 720,
+      "bytes": 1382400,
+      "rgb_rmse_visible": 2.47,
+      "alpha_rmse": 0.08
+    },
+    {
+      "file": "plate_patch_sportp.etc2",
+      "width": 524,
+      "height": 612,
+      "bytes": 320688,
+      "rgb_rmse_visible": 8.36,
+      "alpha_rmse": 0.64
+    },
+    {
+      "file": "band_sportp.etc2",
+      "width": 1456,
+      "height": 484,
+      "bytes": 704704,
+      "rgb_rmse_visible": 6.01,
+      "alpha_rmse": 0.56
+    },
+    {
+      "file": "left_sportp.etc2",
+      "width": 424,
+      "height": 332,
+      "bytes": 140768,
+      "rgb_rmse_visible": 2.14,
+      "alpha_rmse": 1.01
+    }
+  ]
+}

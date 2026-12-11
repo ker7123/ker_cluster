@@ -1,0 +1,15 @@
+[Unit]
+Description=ker-cluster 0.3.6: ker7123's custom instrument cluster (cluster-render panel layers, signals read only)
+RequiresMountsFor=/var/opt
+Wants=cluster-render.socket
+After=cluster-render.socket vsomeipd.service local-fs.target
+
+[Service]
+User=root
+Environment=PATH=/usr/bin:/bin
+ExecStart=/usr/bin/node /var/opt/ker-cluster/current/cluster.js
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

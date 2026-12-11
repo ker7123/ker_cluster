@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>ker-cluster 미리보기 (PC)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#0b0b0d;color:#cfd3da;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.wrap{max-width:1600px;margin:0 auto;padding:16px}
+canvas{display:block;width:100%;height:auto;border-radius:10px;box-shadow:0 0 0 1px #222;background:#000}
+.row{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin-top:12px;font-size:14px}
+label{display:flex;align-items:center;gap:8px}
+input[type=range]{width:150px}
+select{background:#16181d;color:#cfd3da;border:1px solid #333;border-radius:6px;padding:4px 8px}
+.note{font-size:12.5px;color:#8a8f99;margin-top:14px;line-height:1.7}
+.err{color:#ff7a7a}
+</style></head><body><div class="wrap">
+<canvas id="c" width="1920" height="720"></canvas>
+<div class="row">
+ <label><input id="demo" type="checkbox" checked> 데모 주행 (가짜 값)</label>
+ <label><input id="map" type="checkbox" checked> 지도 자리 (AA 지도 대신 그림)</label>
+ <label><input id="rects" type="checkbox"> 기존 게이지 영역 보기</label>
+ <label><input id="on" type="checkbox" checked> 커스텀 계기판 켜기 (센터 화면 앱의 버튼과 같음)</label>
+</div>
+<div class="row">
+ <label>속도 <input id="spd" type="range" min="0" max="300" value="72"><span id="o_spd">72</span> km/h</label>
+ <label>RPM <input id="rpm" type="range" min="0" max="8000" step="10" value="2400"><span id="o_rpm">2400</span></label>
+ <label>엔진 온도 <input id="tmp" type="range" min="40" max="160" value="96"><span id="o_tmp">96</span> °C</label>
+ <label>연료 <input id="fuel" type="range" min="0" max="65" value="41"><span id="o_fuel">41</span> L</label>
+ <label>기어 <select id="gear"></select></label>
+ <label>주행모드 <select id="mode"><option value="eco">ECO PRO</option><option value="comfort" selected>COMFORT</option><option value="sport">SPORT</option><option value="sportp">SPORT+</option></select></label>
+</div>
+<div class="note">차량용 도구(ker-cluster)의 레이어 코드(gauges.js)와 셰이더를 그대로 돌리는 미리보기예요. 이 미리보기는 차량용 ETC2를 디코딩한 PNG를 사용해요. 실제 MGU 성능과 실차 검증은 별도로 필요해요.
+지도 자리는 실제로는 carplay-map이 그리는 AA 지도(레이어 아래), 지도가 없을 때는 어두운 유리가 보여요. 순정 경고등은 계기판이 항상 맨 위에 그려요(여기엔 없음).
+주행모드별 색과 레이어 전환을 확인할 수 있어요. 노란 테두리는 글로우 여유 영역을 제외한 기존 게이지 범위예요. <span id="err" class="err"></span></div>
+</div>
+<script>/*EMU*/</script>
+<script>/*GAUGES*/</script>
+<script>
+const DATA = /*DATA*/;
+const $ = (id) => document.getElementById(id);
+['P', 'R', 'N'].concat([1, 2, 3, 4, 5, 6, 7, 8].map((g) => 'D' + g), [1, 2, 3, 4, 5, 6, 7, 8].map((g) => 'M' + g)).forEach((g) => { const o = document.createElement('option'); o.textContent = g; if (g === 'D3') o.selected = true; $('gear').appendChild(o); });
+const cr = new KerEmu.Emu($('c'));
+const imgs = {};
+// sheets: the car's ETC2 pictures decoded again (PNG, uploaded as they are); masks and needles: raw bytes
+function decode(name) { return DATA.raw[name] ? KerEmu.text.bytes(DATA.raw[name]) : imgs[name]; }
+function entry(n) { const m = /^mode\/(\w+)\/(\w+)$/.exec(n); return m ? DATA.layout.modeAssets[m[1]][m[2]] : DATA.layout.assets[n]; }
+const keyOf = (a) => a.file.replace(/\.(etc2|rgba8\.gz)$/, '');
+// fake AA map in the window (the real one is carplay-map's video layer, class content z 0)
+function fakeMap(W) {
+    const c = document.createElement('canvas'); c.width = W.w; c.height = W.h; const g = c.getContext('2d');
+    g.fillStyle = '#e9e6df'; g.fillRect(0, 0, W.w, W.h);
+    g.strokeStyle = '#ffffff'; g.lineWidth = 9; [[0, 60, 506, 120], [40, 304, 300, 0], [180, 304, 506, 210], [0, 230, 506, 250]].forEach((l) => { g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(l[2], l[3]); g.stroke(); });
+    g.strokeStyle = '#c9d6c3'; g.lineWidth = 30; g.beginPath(); g.moveTo(330, 0); g.lineTo(420, 304); g.stroke();
+    g.strokeStyle = '#2f6bff'; g.lineWidth = 11; g.beginPath(); g.moveTo(80, 304); g.lineTo(150, 205); g.lineTo(300, 150); g.lineTo(506, 112); g.stroke();
+    g.fillStyle = '#1a3d8f'; g.beginPath(); g.moveTo(150, 215); g.lineTo(138, 240); g.lineTo(150, 233); g.lineTo(162, 240); g.closePath(); g.fill();
+    g.fillStyle = '#103a2a'; g.fillRect(12, 12, 170, 62); g.fillStyle = '#fff'; g.font = 'bold 28px sans-serif'; g.fillText('↱ 300m', 24, 54);
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.font = '13px sans-serif'; g.fillText('AA 지도 자리 (미리보기용 그림)', 300, 290);
+    return c;
+}
+let ctl = null, mapLayer = 0, mapAsset = 0;
+cr.on('ready', () => {
+    const L = DATA.layout;
+    ctl = KerGauges.build(cr, L, (n) => { const a = entry(n); return { format: 'rgba8', w: a.w, h: a.h, data: decode(keyOf(a)) }; }, KerEmu.text, (s) => console.log(s));
+    const W = L.window, fm = fakeMap(W);
+    mapAsset = cr.asset({ format: 'rgba8', w: W.w, h: W.h });
+    cr.pixels(mapAsset, null, new Uint8Array(fm.getContext('2d').getImageData(0, 0, W.w, W.h).data.buffer));
+    mapLayer = cr.effect({ klass: 'content', z: 0, x: W.x, y: W.y, w: W.w, h: W.h, fs: 'precision mediump float;uniform sampler2D u_tex;varying vec2 v_uv;void main(){gl_FragColor=texture2D(u_tex,v_uv);}' });
+    cr.bind(mapLayer, 'u_tex', mapAsset);
+    const R = [L.layers.plate.rect, L.layers.band.rect, L.layers.sub.rect];
+    window.rectLayers = R.map((r) => cr.effect({ klass: 'overlay', z: 900, x: r[0], y: r[1], w: r[2], h: r[3], visible: false,
+        fs: 'precision mediump float;varying vec2 v_uv;void main(){vec2 e=min(v_uv,1.0-v_uv);float b=step(min(e.x,e.y),0.006);gl_FragColor=vec4(1.0,0.9,0.0,0.8*b);}' }));
+    if (cr.errors.length) $('err').textContent = '셰이더 오류: ' + cr.errors.join(' / ');
+    requestAnimationFrame(loop);
+});
+let t0 = performance.now(), lastFeed = 0, sim = { t: 0, prev: 72 };
+function demo(dt) {
+    sim.t += dt; const s = Math.max(0, 95 + 70 * Math.sin(sim.t * 0.23) + 25 * Math.sin(sim.t * 0.61));
+    const gears = [0, 22, 45, 70, 100, 135, 175, 230]; let g = 1; while (g < 7 && s > gears[g]) g++;
+    const rpm = Math.max(800, 1300 + (s - gears[g - 1]) / (gears[g] - gears[g - 1]) * 3400);
+    return { spd: s, rpm: rpm, gear: s < 1 ? 'D1' : 'D' + g, tmp: 88 + 10 * Math.sin(sim.t * 0.05), fuel: 41 - sim.t * 0.02 };
+}
+function loop(now) {
+    const dt = Math.min(0.1, (now - t0) / 1000); t0 = now;
+    // values arrive like the car's signals: about 20 a second
+    if (now - lastFeed >= 50) {
+        lastFeed = now;
+        let v;
+        if ($('demo').checked) { v = demo(0.05); ['spd', 'rpm', 'tmp', 'fuel'].forEach((k) => { $(k).value = v[k]; $('o_' + k).textContent = Math.round(v[k]); }); $('gear').value = v.gear; }
+        else v = { spd: +$('spd').value, rpm: +$('rpm').value, tmp: +$('tmp').value, fuel: +$('fuel').value, gear: $('gear').value };
+        ctl.speed(v.spd); ctl.rpm(v.rpm); ctl.temp(v.tmp); ctl.fuel(v.fuel / 65); ctl.gear(v.gear); ctl.mode($('mode').value); ctl.eco(12);
+    }
+    cr.set(mapLayer, { visible: $('map').checked });
+    ctl.show($('on').checked);
+    (window.rectLayers || []).forEach((r) => cr.set(r, { visible: $('rects').checked }));
+    cr.draw(now);
+    requestAnimationFrame(loop);
+}
+['spd', 'rpm', 'tmp', 'fuel'].forEach((k) => $(k).oninput = () => { $('demo').checked = false; $('o_' + k).textContent = $(k).value; });
+$('gear').onchange = () => { $('demo').checked = false; };
+// load the pictures, then start
+const names = Object.keys(DATA.png); let left = names.length;
+names.forEach((n) => { const im = new Image(); im.onload = () => { imgs[n] = im; if (!--left) cr.connect(); }; im.src = 'data:image/png;base64,' + DATA.png[n]; });
+</script>
+</body></html>

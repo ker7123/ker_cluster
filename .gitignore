@@ -1,0 +1,36 @@
+# robertn's cluster-render files — never redistribute from here (GPL, get from MGU Store)
+cluster_render_client.js
+**/cluster_render_client.js
+cluster-render@*.tgz
+app-privacy*.tgz
+
+# build / runtime artifacts
+*.tool.tgz
+/tmp/
+node_modules/
+*.log
+preview*.png
+prev-*.png
+*.rgb
+
+# never commit anything that could be sensitive
+*id_rsa*
+*.pem
+*.key
+enrollments/
+**/enrollments/
+*.enrollment
+
+# OS cruft
+.DS_Store
+Thumbs.db
+
+# editor and temporary rebake backups
+*.bak
+_bak_*/
+
+# Generated textures and Python cache
+*.rgba
+__pycache__/
+*.pyc
+.venv/
