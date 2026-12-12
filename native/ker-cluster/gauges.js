@@ -155,11 +155,29 @@
             ' gl_FragColor = vec4(col, a);\n}\n';
     }
 
-    // SPORT+ shift lights: the lit picture from u_lvl down, blinking at the shift point
-    const FS_IND = HEAD + 'uniform sampler2D u_tex;\nuniform vec2 u_size;\nuniform float u_lvl;\nuniform float u_a;\nuniform float u_blink;\nuniform highp float u_time;\n' +
-        'void main(){\n vec2 p = v_uv*u_size;\n vec4 c = texture2D(u_tex, v_uv);\n' +
-        ' float on = step(u_lvl, p.y) * u_a * mix(1.0, 0.25 + 0.75*step(0.5, fract(u_time / 0.18)), u_blink);\n' +
-        ' gl_FragColor = vec4(c.rgb * c.a * on, c.a * on);\n}\n';
+    /* SPORT+ shift lights: the lit picture from u_lvl down, blinking at the shift point. The layer is wider than the
+     * picture (I.tex) for its light: from the centre of the lit part's top, open to both sides, in the top lit segment's
+     * colour (yellow / orange / red, each brightest toward the next lighter one), blinking and fading with it. */
+    function fsInd(I) {
+        const r = I.rect, t = I.tex, G = I.glow, segH = (I.bot - I.top) / I.segs;
+        return HEAD + 'uniform sampler2D u_tex;\nuniform vec2 u_size;\nuniform float u_lvl;\nuniform float u_a;\nuniform float u_blink;\nuniform highp float u_time;\n' +
+            glowRamp('rampY', G.yellow) + glowRamp('rampO', G.orange) + glowRamp('rampR', G.red) +
+            'const float LEN = ' + f(G.len) + ', HGT = ' + f(G.hgt) + ';\n' +
+            'vec4 ramp(float seg, float r){ return seg >= ' + f(G.redSeg - 0.5) + ' ? rampR(r) : (seg >= ' + f(G.orangeSeg - 0.5) + ' ? rampO(r) : rampY(r)); }\n' +
+            'void main(){\n vec2 p = v_uv*u_size;\n' +
+            ' vec2 tu = (p - vec2(' + f(t[0] - r[0]) + ',' + f(t[1] - r[1]) + ')) / vec2(' + f(t[2]) + ',' + f(t[3]) + ');\n' +
+            ' vec4 c = (tu.x < 0.0 || tu.y < 0.0 || tu.x > 1.0 || tu.y > 1.0) ? vec4(0.0) : texture2D(u_tex, tu);\n' +
+            ' float on = u_a * mix(1.0, 0.25 + 0.75*step(0.5, fract(u_time / 0.18)), u_blink);\n' +
+            ' float lit = step(u_lvl, p.y);\n vec3 col = c.rgb * c.a * lit * on;\n' +
+            ' float top = u_lvl + 0.5, seg = floor((' + f(I.bot - r[1]) + ' - top) / ' + f(segH) + ' + 0.5);\n' +
+            ' if (seg >= 0.5 && on > 0.004) {\n' +
+            '  vec2 d = p - vec2(' + f(G.c[0] - r[0]) + ' - ' + f(G.k) + '*(top - ' + f(G.c[1] - r[1]) + '), top);\n' +
+            '  vec4 s = ramp(seg, length(vec2(d.x/LEN, d.y/HGT)));\n  vec3 g = s.rgb*s.a;\n' +
+            '  float tt = 1.0 - abs(d.x) / (0.75*LEN);\n' +
+            '  if (tt > 0.0 && abs(d.y) < 2.5) { vec4 q = ramp(seg, 0.7 - 0.7*tt); g += q.rgb*0.55*clamp(tt*4.0, 0.0, 1.0)*clamp(2.5-abs(d.y), 0.0, 1.0); }\n' +
+            '  col += g * on;\n }\n' +
+            ' gl_FragColor = vec4(col, c.a * lit * on);\n}\n';
+    }
 
     function fsSub(g) {
         return HEAD + 'uniform sampler2D u_patch;\nuniform sampler2D u_mask;\nuniform vec2 u_size;\nuniform float u_ty;\nuniform float u_fy;\n' + OVER +
@@ -169,6 +187,36 @@
             ' float t = clamp((y0 - p.y) / max(y0 - max(ny, y1), 1.0), 0.0, 1.0);\n' +
             ' vec3 col = vec3(0.0); float a = 0.0;\n over(col, a, mix(' + v3(hex(g.grad[0][1])) + ', ' + v3(hex(g.grad[1][1])) + ', t), m.a * below);\n' +
             ' vec4 pc = texture2D(u_patch, v_uv);\n over(col, a, pc.rgb, pc.a);\n gl_FragColor = vec4(col, a);\n}\n';
+    }
+
+    // warning-light colour by distance from its brightest point (0) to its edge (1): c = [brightest .. deepest]
+    const glowRamp = (n, c) => 'vec4 ' + n + '(float r){\n' +
+        ' if (r < 0.1) return vec4(mix(' + v3(hex(c[0])) + ',' + v3(hex(c[1])) + ', r/0.1), mix(0.95, 0.75, r/0.1));\n' +
+        ' if (r < 0.35) return vec4(mix(' + v3(hex(c[1])) + ',' + v3(hex(c[2])) + ', (r-0.1)/0.25), mix(0.75, 0.32, (r-0.1)/0.25));\n' +
+        ' if (r < 0.7) return vec4(mix(' + v3(hex(c[2])) + ',' + v3(hex(c[3])) + ', (r-0.35)/0.35), mix(0.32, 0.08, (r-0.35)/0.35));\n' +
+        ' return vec4(' + v3(hex(c[3])) + ', mix(0.08, 0.0, clamp((r-0.7)/0.3, 0.0, 1.0)));\n}\n';
+
+    /* Temperature and fuel warning light: from the fill's end, cut on the gauge's slant between the bar and its frame
+     * line, spreading left. Brightest at the cut (blue: toward cyan, red: toward orange). u_wb / u_wr / u_wf: cold,
+     * hot and low-fuel levels (0..1); blue breathes slowly, red blinks fast. Drawn added (alpha 0) over what is below. */
+    function fsSubGlow(g, K) {
+        const r = g.rect;
+        return HEAD + 'uniform vec2 u_size;\nuniform float u_ty;\nuniform float u_fy;\nuniform float u_wb;\nuniform float u_wr;\nuniform float u_wf;\nuniform highp float u_time;\n' +
+            glowRamp('rampB', g.blue) + glowRamp('rampR', g.red) +
+            'const float LEN = ' + f(g.len) + ', HGT = ' + f(g.hgt) + ';\n' +
+            'float cutX(float x0, float y){ return x0 + ' + f(K) + '*(' + f(g.yb - r[1]) + ' - y) + ' + f(g.cut) + '; }\n' +
+            'vec3 glow(vec2 p, float x0, float ny, bool red){\n float cx = cutX(x0, p.y), keep = clamp(cx - p.x + 0.5, 0.0, 1.0);\n' +
+            ' if (keep <= 0.0) return vec3(0.0);\n vec2 d = p - vec2(cutX(x0, ny), ny);\n' +
+            ' vec4 s = red ? rampR(length(vec2(d.x/LEN, d.y/HGT))) : rampB(length(vec2(d.x/LEN, d.y/HGT)));\n vec3 c = s.rgb*s.a;\n' +
+            ' float t = (d.x + 0.75*LEN) / (0.75*LEN);\n' +
+            ' if (t > 0.0 && abs(d.y) < 2.5) { float rr = 0.7 - 0.7*clamp(t, 0.0, 1.0); vec4 q = red ? rampR(rr) : rampB(rr); c += q.rgb*0.55*clamp(t*4.0, 0.0, 1.0)*clamp(2.5-abs(d.y), 0.0, 1.0); }\n' +
+            ' return c*keep;\n}\n' +
+            'void main(){\n vec2 p = v_uv*u_size;\n vec3 col = vec3(0.0);\n' +
+            ' float bb = 0.8 + 0.2*sin(u_time*1.9635), br = 0.25 + 0.75*(0.5 + 0.5*sin(u_time*8.9760));\n' +
+            ' if (u_wb > 0.004) col += glow(p, ' + f(g.x0[0] - r[0]) + ', u_ty, false) * u_wb * bb;\n' +
+            ' if (u_wr > 0.004) col += glow(p, ' + f(g.x0[0] - r[0]) + ', u_ty, true) * u_wr * br;\n' +
+            ' if (u_wf > 0.004) col += glow(p, ' + f(g.x0[1] - r[0]) + ', u_fy, true) * u_wf * br;\n' +
+            ' gl_FragColor = vec4(col, 0.0);\n}\n';
     }
 
     /* One value -> the uniform the renderer animates. Sends at most every MIN_MS; each send moves from where it is now
@@ -328,7 +376,7 @@
 
         // SPORT+ shift lights
         const I = L.layers.ind, ir = I.rect;
-        const ind = effect({ z: 35, x: ir[0], y: ir[1], w: ir[2], h: ir[3], fs: FS_IND, blend: 'premultiplied', time: true }, { u_tex: shared.ind });
+        const ind = effect({ z: 35, x: ir[0], y: ir[1], w: ir[2], h: ir[3], fs: fsInd(I), blend: 'premultiplied', time: true }, { u_tex: shared.ind });
         cr.uniform(ind, 'u_size', [ir[2], ir[3]]);
         const indA = new Mover(cr, ind, 'u_a', L.modes[mode].ind ? 1 : 0);
         let indSeg = -1, indBlink = -1;
@@ -342,6 +390,23 @@
         const sy0 = S.y0 - sr[1], span = S.y0 - S.y1;
         // Slow-changing secondary readouts: <=5 target updates/s, independent of primary gauges.
         const temp = new Mover(cr, sub, 'u_ty', sy0, 200), fuel = new Mover(cr, sub, 'u_fy', sy0, 200);
+
+        // their warning light (0.3.9): its own layer, shown only while a warning is lit (its time keeps it redrawing)
+        const SG = L.layers.sub_glow, gr = SG && SG.rect, gdy = SG ? sr[1] - gr[1] : 0;
+        const glow = SG ? effect({ z: 41, x: gr[0], y: gr[1], w: gr[2], h: gr[3], fs: fsSubGlow(SG, K), blend: 'premultiplied', time: true }, {}) : 0;
+        const gm = glow ? { ty: new Mover(cr, glow, 'u_ty', sy0 + gdy, 200), fy: new Mover(cr, glow, 'u_fy', sy0 + gdy, 200),
+            wb: new Mover(cr, glow, 'u_wb', 0, 200), wr: new Mover(cr, glow, 'u_wr', 0, 200), wf: new Mover(cr, glow, 'u_wf', 0, 200) } : null;
+        if (glow) { cr.uniform(glow, 'u_size', [gr[2], gr[3]]); layerActive(glow, false); }
+        const ss = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+        const warn = { wb: 0, wr: 0, wf: 0 };
+        let glowOff = null;
+        const setWarn = (k, v) => {
+            if (!gm) return;
+            warn[k] = v; gm[k].set(v, Date.now());
+            const any = warn.wb > 0.004 || warn.wr > 0.004 || warn.wf > 0.004;
+            if (any) { if (glowOff) { clearTimeout(glowOff); glowOff = null; } layerActive(glow, true); }
+            else if (!glowOff) glowOff = setTimeout(() => { glowOff = null; if (!(warn.wb > 0.004 || warn.wr > 0.004 || warn.wf > 0.004)) layerActive(glow, false); }, 1500);
+        };
 
         // readouts
         const texts = {};
@@ -526,8 +591,16 @@
             },
             rpm(r) { V.rpm = Math.max(0, r || 0); push(); },
             eco(e) { V.eco = Math.max(0, e || 0); push(); },   // instant economy (km/L), the band in ECO PRO: no signal yet
-            temp(c) { temp.set(sy0 - clamp01((((c === null || c === undefined) ? 50 : c) - 50) / 100) * span, Date.now()); },   // 50..150 °C
-            fuel(frac) { fuel.set(sy0 - clamp01(frac || 0) * span, Date.now()); },
+            temp(c) {   // 50..150 °C
+                const known = c !== null && c !== undefined, y = sy0 - clamp01(((known ? c : 50) - 50) / 100) * span, now = Date.now();
+                temp.set(y, now); if (gm) gm.ty.set(y + gdy, now);
+                setWarn('wb', known ? 1 - ss(SG.temp[0], SG.temp[1], c) : 0); setWarn('wr', known ? ss(SG.temp[2], SG.temp[3], c) : 0);
+            },
+            fuel(frac) {
+                const y = sy0 - clamp01(frac || 0) * span, now = Date.now();
+                fuel.set(y, now); if (gm) gm.fy.set(y + gdy, now);
+                setWarn('wf', (frac === null || frac === undefined) ? 0 : 1 - ss(SG.fuel[0], SG.fuel[1], frac));
+            },
             gear(s) { say('gear', s || ''); },
             mode(m) { if (L.modes[m]) change(m); },
             current() { return busy ? 'changing' : mode; },
