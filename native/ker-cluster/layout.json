@@ -108,7 +108,7 @@
    ],
    "y0": 609.8,
    "step": 63.105,
-   "cap": 607.0,
+   "cap": 607,
    "needleRest": [
     1336,
     555,
@@ -116,8 +116,8 @@
     110
    ],
    "needleCell": [
-    0.0,
-    0.0,
+    0,
+    0,
     0.9855769230769231,
     0.3716216216216216
    ],
@@ -146,7 +146,7 @@
    "glow": "#FF6A6A",
    "glowR": 48,
    "hatch": [
-    1.0,
+    1,
     0.8386,
     0.8386
    ],
@@ -178,7 +178,7 @@
    ],
    "y0": 569.8,
    "step": 53.106,
-   "cap": 567.0,
+   "cap": 567,
    "needleRest": [
     1507,
     540,
@@ -231,7 +231,7 @@
    ],
    "glow": {
     "c": [
-     1367.0,
+     1367,
      345.85
     ],
     "k": 0.476,
@@ -336,8 +336,8 @@
     512,
     192
    ],
-   "speed": 4.0,
-   "strength": 1.0,
+   "speed": 4,
+   "strength": 1,
    "fps": 12,
    "ms": 450
   }
@@ -396,7 +396,7 @@
    ],
    "glow": "#5C93FF",
    "needleCell": [
-    0.0,
+    0,
     0.3783783783783784,
     0.5528846153846154,
     0.19932432432432431
@@ -427,7 +427,7 @@
    ],
    "glow": "#5CDBFF",
    "needleCell": [
-    0.0,
+    0,
     0.5844594594594594,
     0.5528846153846154,
     0.19932432432432431
@@ -458,7 +458,7 @@
    ],
    "glow": "#FF6A6A",
    "needleCell": [
-    0.0,
+    0,
     0.7905405405405406,
     0.5528846153846154,
     0.19932432432432431
@@ -1111,6 +1111,196 @@
      -2
     ]
    ]
+  },
+  "aux": {
+   "size": 29.3269,
+   "line": 46,
+   "ascent": 33,
+   "glyphs": [
+    {
+     "code": 48,
+     "w": 21,
+     "h": 22,
+     "left": 1,
+     "top": 12,
+     "advance": 23,
+     "px": "AAAAAAs6VGZ1g4yAcmNRMAQAAAAAAAAZqfr//////////////++NBgAAAA/e////////////////////sAAAAIb//////////////////////0gAANf//////////////////////54ABPr///////6qclh8xf///////8YAJP///////78AAAAABPP//////+IAOf///////5wAAAAAANL///////EAR////////48AAAAAAMX///////wATP///////4kAAAAAAMH///////8AU////////4cAAAAAAL////////8MUv///////4gAAAAAAL////////8PTv///////4kAAAAAAMD///////8GS////////5IAAAAAAMj///////8APv///////6MAAAAAANn///////QAIP///////9EAAAAAE/r//////94AAPX///////+uj4+Py////////70AAMf//////////////////////44AAGr//////////////////////DAAAAC1////////////////////fgAAAAAAbcjv////////////57lMAAAAAAAAAAAAGUBQUFBQUDcPAAAAAAAA"
+    },
+    {
+     "code": 49,
+     "w": 12,
+     "h": 21,
+     "left": 0,
+     "top": 12,
+     "advance": 13,
+     "px": "AAAAAAAAMFBQUFAPAAAAAC6v/f////8xAAAqqfz///////8xJKL6//////////8xsP////////////8xsP////////////8xsP////////////8xsP/8rcH///////8xm5EjAKH///////8xAAAAAKH///////8xAAAAAKH///////8xAAAAAKH///////8xAAAAAKH///////8xAAAAAKH///////8xAAAAAKH///////8xAAAAAKH///////8xAAAAAKH///////8xAAAAAKH///////8xAAAAAKH///////8xAAAAAKH///////8xAAAAAKH///////8x"
+    },
+    {
+     "code": 50,
+     "w": 19,
+     "h": 21,
+     "left": 1,
+     "top": 12,
+     "advance": 21,
+     "px": "AAAAABYwR150iIJvWz0IAAAAAACmzfT/////////////9aATAAAA0///////////////////3xcAANP///////////////////+pAADT////////////////////+gwApsm/ooh0X1dxjPf///////8rAAAAAAAAAAAAAACp////////PAAAAAAAAAAAAAAAvv///////yoAAAAAAAAAAABFpP////////YIAAAAAAAAPJLi//////////+wAAAAABmI3f/////////////3LAAAAoP3///////////////TSgAAAIb/////////////8aNKAAAAAADu//////////StWQgAAAAAAAAm////////z2QOAAAAAAAAAAAARv///////xIAAAAAAAAAAAAAAFX////////JycnJycnJycnJyTRa//////////////////////9DXP//////////////////////Q1z//////////////////////0Nc//////////////////////9D"
+    },
+    {
+     "code": 51,
+     "w": 19,
+     "h": 22,
+     "left": 1,
+     "top": 12,
+     "advance": 21,
+     "px": "AAAABihDW3aKdlk9HgAAAAAAAADG2f7////////////uqVAAAAAA/P//////////////////vAsAAPz///////////////////+FAAD8////////////////////3wAAuqCFa1NQUFBQf/n///////4EAAAAAAAAAAAAAADB///////7BAAAAAAAAAAAAAAAyf//////4QAAAAAAAGqPj4+Prv///////40AAAAAAAC+/////////////7sMAAAAAAAAvv//////////0WMAAAAAAAAAAL7////////////mdQIAAAAAAAC+//////////////+BAAAAAAAAAAAAADFz8P//////7QYAAAAAAAAAAAAAAKP///////8zAAAAAAAAAAAAAACk////////RCq8pZGPj4+Pj4+w/v///////y82/////////////////////+kANv////////////////////94ADb///////////////////d8AAAesuD///////////rixIMkAAAAAAAAEkhQUFBONxsAAAAAAAAAAA=="
+    },
+    {
+     "code": 52,
+     "w": 21,
+     "h": 21,
+     "left": 1,
+     "top": 12,
+     "advance": 23,
+     "px": "AAAAAAAAAAA9UFBQUFBQLAAAAAAAAAAAAAAAADf8///////0KQAAAAAAAAAAAAAACNf///////9jAAAAAAAAAAAAAAAAjv///////6sAAAAAAAAAAAAAAAA9/P//////4xIAAAAAAAAAAAAAAAjc///////8QAAAAAAAAAAAAAAAAJD///////+IAAAAAAAAAAAAAAAAPfz//////8oCAAAAAAAAAAAAAAAI2v//////8SYAAGKPj49mAAAAAACS////////WwAAF/X///+3AAAAAD39//////+oAAAAlv////+3AAAAC9z//////98OAAAd+P////+3AAAAk////////7iPj4+////////cj49J4f////////////////////////+D4f////////////////////////+D4f////////////////////////+D4f////////////////////////+DRlBQUFBQUFBQUFDp///////KUFApAAAAAAAAAAAAAADh//////+3AAAAAAAAAAAAAAAAAADh//////+3AAAAAAAAAAAAAAAAAADh//////+3AAAA"
+    },
+    {
+     "code": 53,
+     "w": 18,
+     "h": 22,
+     "left": 2,
+     "top": 12,
+     "advance": 22,
+     "px": "IlBQUFBQUFBQUFBQUFBQRwAAbP//////////////////5QAAbP//////////////////5QAAbP//////////////////5QAAbP//////////////////5QAAbP//////qo+Pj4+Pj4+PgAAAbP//////SwAAAAAAAAAAAAAAbP//////SwAAAAAAAAAAAAAAbP//////sLPIyci2n3kyAAAAbP//////////////////sQ8AbP///////////////////8cGbP////////////////////9dbP//89zKycvi+v////////+eAAAAAAAAAAAABnj///////+4AAAAAAAAAAAAAAL8///////DAAAAAAAAAAAAABr///////+yiK+Vj4+Pj4+Pkdr///////+Ms/////////////////////9Fs////////////////////78As///////////////////vxUAbsjz///////////s0Z5QAAAAAAAALlBQUFBEKQYAAAAAAAAA"
+    },
+    {
+     "code": 54,
+     "w": 21,
+     "h": 22,
+     "left": 1,
+     "top": 12,
+     "advance": 23,
+     "px": "AAAAAAAAD09ldoeBZkkxFQAAAAAAAAAAAGvE+v////////////HNuQAAAAAZvv//////////////////6wAAAAC8////////////////////6wAAAGL/////////////////////6wAAAMD////////ch3NfUFBQZISirgAAAPP//////+cRAAAAAAAAAAAAAAAAIv///////6IAAAAAAAAAAAAAAAAAOv///////4Iiep6zxLCSeFYJAAAASf///////836///////////paAAAUP///////////////////////3QAUf///////////////////////+sISv/////////96M7f+P////////9CRv///////8oXAAAAAmv///////9fMf///////5EAAAAAAADx//////9tDv///////6kAAAAAABH7//////9gAOP///////qUeVdqiNn///////83AKb//////////////////////+QAAC/5/////////////////////3EAAABo+f/////////////////9jwAAAAAAMJzW+/////////7py5EzAAAAAAAAAAAAAiZJUFBDJggAAAAAAAAA"
+    },
+    {
+     "code": 55,
+     "w": 18,
+     "h": 21,
+     "left": 1,
+     "top": 12,
+     "advance": 20,
+     "px": "SFBQUFBQUFBQUFBQUFBQUFAq6P////////////////////+H6P////////////////////+H6P////////////////////+H6P////////////////////+HgY+Pj4+Pj4+Pj9r///////9kAAAAAAAAAAAAIvj//////+AEAAAAAAAAAAAAo////////2sAAAAAAAAAAAAu/P//////4AQAAAAAAAAAAACw////////bwAAAAAAAAAAADT////////lCAAAAAAAAAAAAL3///////9zAAAAAAAAAAAAQ////////+UIAAAAAAAAAAAAy////////3YAAAAAAAAAAABZ////////6ggAAAAAAAAAAADZ////////egAAAAAAAAAAAGf////////qCwAAAAAAAAAABuP///////99AAAAAAAAAAAAdf///////+4LAAAAAAAAAAAO6////////4AAAAAAAAAAAACD////////7g8AAAAAAAAA"
+    },
+    {
+     "code": 56,
+     "w": 21,
+     "h": 22,
+     "left": 1,
+     "top": 12,
+     "advance": 24,
+     "px": "AAAAAAAAGThVb4d+Y0grCAAAAAAAAAAATKPn/////////////MmAHgAAAAu8////////////////////9VkAAIj///////////////////////QdAOj///////////////////////97Ev////////JuNwwiRq////////+gD////////64AAAAAACL///////+eAOz//////6wAAAAAACL///////+AAJz///////FvNwwiRrL///////coABLF////////////////////+GMAAAAEbNn///////////////ugNAAAAAR77P//////////////////vDQAAIr/////////68/c9/////////QfDvL//////8AfAAAAAFf8//////+PPv///////2kAAAAAAADW///////DTv///////3kAAAAAAADm///////RO////////99lUFBQUJb////////ABvL///////////////////////+GAID//////////////////////+sXAAB79f//////////////////ySkAAAAAH3693/f////////r0aFWAAAAAAAAAAAAAAAWMUk+JQYAAAAAAAAA"
+    },
+    {
+     "code": 57,
+     "w": 21,
+     "h": 22,
+     "left": 1,
+     "top": 12,
+     "advance": 23,
+     "px": "AAAAAAAJLktngol8b2FQEgAAAAAAAAACdMv+/////////////LszAAAAAAnE///////////////////7XgAAAJL/////////////////////9yQABPH//////////////////////5oAPv///////6lSUFBQce///////98AY///////9wQAAAAAAJ////////4Rbf//////9wAAAAAAAIr///////82WP///////28EAAAAJd3///////9MPf////////////////////////9YCOT///////////////////////9dAEv1//////////////////////9YAAA50v//////////2qr///////9OAAAABFh8j4+Pj3o5AID///////87AAAAAAAAAAAAAAAAAKX///////8bAAAAAAAAAAAAAAAAMfT//////+sAAACnpI+Pj4+Pj5G4+f///////7AAAADh/////////////////////1oAAADh////////////////////tQIAAADh//////////////////+sCAAAAACOyvP///////////jPoDoAAAAAAAAAAAApT1BQUEcyGgIAAAAAAAAA"
+    },
+    {
+     "code": 46,
+     "w": 7,
+     "h": 5,
+     "left": 2,
+     "top": 28,
+     "advance": 10,
+     "px": "0uDg4ODgZe7//////3Pu//////9z7v//////c+7//////3M="
+    },
+    {
+     "code": 45,
+     "w": 10,
+     "h": 5,
+     "left": 1,
+     "top": 22,
+     "advance": 12,
+     "px": "WZKSkpKSkpKSip3///////////Gd///////////xnf//////////8Yzk5OTk5OTk5Ng="
+    },
+    {
+     "code": 8212,
+     "w": 31,
+     "h": 3,
+     "left": -1,
+     "top": 25,
+     "advance": 29,
+     "px": "OuDg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODggEL//////////////////////////////////////5IPPT09PT09PT09PT09PT09PT09PT09PT09PT09PT0j"
+    },
+    {
+     "code": 216,
+     "w": 22,
+     "h": 24,
+     "left": 1,
+     "top": 11,
+     "advance": 24,
+     "px": "AAAAAAAAAAAAAAAAAAAAWsnJycnJQwAAAAAAABY2UWuEhndnWOv/////xAAAAABCneT/////////////////+CsAAAKp/////////////////////7EAAAB5////////////////////////UAAA2P///////////////////////7YAE/////////+3flpjgsz////////mADn///////+9AAAAAAAC5v///////QRL////////kQAAAAAAALv///////8WWP///////4AAAAAAAACt////////H13///////96AAAAAAAApv///////yRi////////eQAAAAAAAKP///////8qY////////3kAAAAAAACj////////KmD///////96AAAAAAAAp////////yRb////////hAAAAAAAAK////////8bUf///////5oAAAAAAADD////////CTn////////SAAAAAAAS9P//////9gAR/P///////72Pj4+P0v///////9kAAMn///////////////////////+cAABS///////////////////////4KwAAAMn////////////////////9XgAAAEv//////////////////9aQLwAAAA/h/////7wXRlBQUFBPNg4AAAAAAABBj4+Pj48kAAAAAAAAAAAAAAAAAAAA"
+    },
+    {
+     "code": 107,
+     "w": 19,
+     "h": 22,
+     "left": 1,
+     "top": 11,
+     "advance": 20,
+     "px": "O8nJycnJvAAAAAAAAAAAAAAAAEv//////+8AAAAAAAAAAAAAAABL///////vAAAAAAAAAAAAAAAAS///////7wAAAAAAAAAAAAAAAEv//////+8AAAAAAAAAAAAAAABL///////vAAAAAAAAAAAAAAAAS///////7wAAAAAAAAAAAAAAAEv//////+8AAAAAqv//////6B1L///////vAAAAaP//////+0IAS///////7wAAMvf//////3cAAEv//////+8AC9r//////68AAABL///////vAKP//////9gMAAAAS///////957///////YvAAAAAEv///////////////9dAAAAAABL///////////////qEQAAAAAAS////////////////7QAAAAAAEv///////zW////////dAAAAABK///////uBMz///////g4AAAASv//////7gAi7///////4BEAAEv//////+8AAFH+//////+0AABL///////vAAAAkv///////3EAS///////7wAAAATM///////4MQ=="
+    },
+    {
+     "code": 109,
+     "w": 26,
+     "h": 16,
+     "left": 1,
+     "top": 17,
+     "advance": 29,
+     "px": "AAAAAAAAAAAAAA5EKAAAAAAAAAAyQRYAAABL//////++DojY/f//9MdHAFbB9P///9JRAEv//////9a8/////////+2A//////////csS////////////////////////////////5hL////////////////////////////////z0v////////Vm8H////////3s57l///////sS////////Q8AAMz//////5wAAEj///////hL///////wAAAAtv//////gAAAMP///////0v//////+8AAACz//////+AAAAs////////S///////7wAAALP//////4AAACz///////9L///////vAAAAs///////gAAALP///////0v//////+8AAACz//////+AAAAs////////S///////7wAAALP//////4AAACz///////9L///////vAAAAs///////gAAALP///////0v//////+8AAACz//////+AAAAs////////S///////7wAAALP//////4AAACz///////8="
+    },
+    {
+     "code": 47,
+     "w": 16,
+     "h": 24,
+     "left": -1,
+     "top": 11,
+     "advance": 14,
+     "px": "AAAAAAAAAAAAAIDIyMjIUQAAAAAAAAAAABHw////8BEAAAAAAAAAAAB4/////5YAAAAAAAAAAAAC3f////woAAAAAAAAAAAAWP////+zAAAAAAAAAAAAAML/////RwAAAAAAAAAAAEb+////0AAAAAAAAAAAAACz/////2gAAAAAAAAAAAAo/P///90IAAAAAAAAAAAAlv////94AAAAAAAAAAAAEfD////wEQAAAAAAAAAAAHj/////lgAAAAAAAAAAAALd/////CgAAAAAAAAAAABY/////7MAAAAAAAAAAAAAwv////9HAAAAAAAAAAAANv7////QAAAAAAAAAAAAAKX/////aAAAAAAAAAAAABv3////5wgAAAAAAAAAAACH/////4cAAAAAAAAAAAAI5/////cbAAAAAAAAAAAAaP////+lAAAAAAAAAAAAAND////+NgAAAAAAAAAAAEf/////wgAAAAAAAAAAAABYj4+Pjz4AAAAAAAAAAAAA"
+    },
+    {
+     "code": 76,
+     "w": 16,
+     "h": 21,
+     "left": 2,
+     "top": 12,
+     "advance": 18,
+     "px": "SlBQUFBQQgAAAAAAAAAAAO///////9MAAAAAAAAAAADv///////TAAAAAAAAAAAA7///////0wAAAAAAAAAAAO///////9MAAAAAAAAAAADv///////TAAAAAAAAAAAA7///////0wAAAAAAAAAAAO///////9MAAAAAAAAAAADv///////TAAAAAAAAAAAA7///////0wAAAAAAAAAAAO///////9MAAAAAAAAAAADv///////TAAAAAAAAAAAA7///////0wAAAAAAAAAAAO///////9MAAAAAAAAAAADv///////TAAAAAAAAAAAA7///////0wAAAAAAAAAAAO///////////////////6Xv//////////////////+l7///////////////////pe///////////////////6Xv//////////////////+l"
+    },
+    {
+     "code": 32,
+     "w": 0,
+     "h": 0,
+     "left": 0,
+     "top": 0,
+     "advance": 9,
+     "px": ""
+    }
+   ],
+   "kerning": [
+    [
+     45,
+     55,
+     -1
+    ],
+    [
+     216,
+     46,
+     -1
+    ]
+   ]
   }
  },
  "text": {
@@ -1235,10 +1425,14 @@
      274.2
     ],
     "y": [
-     24.0,
-     264.0
+     24,
+     264
     ],
-    "max": 60
+    "max": 60,
+    "n": [
+     204.4,
+     279.4
+    ]
    },
    {
     "sig": "recup",
@@ -1247,10 +1441,14 @@
      274.2
     ],
     "y": [
-     266.0,
-     323.0
+     266,
+     323
     ],
-    "max": 1
+    "max": 1,
+    "n": [
+     0,
+     0
+    ]
    }
   ],
   "eco": [
@@ -1262,9 +1460,13 @@
     ],
     "y": [
      318.5,
-     19.0
+     19
     ],
-    "max": 5
+    "max": 5,
+    "n": [
+     278.9,
+     353.9
+    ]
    }
   ],
   "sport": [
@@ -1278,7 +1480,11 @@
      306.5,
      6.5
     ],
-    "max": 60
+    "max": 60,
+    "n": [
+     221.0,
+     286.0
+    ]
    },
    {
     "sig": "ps",
@@ -1290,7 +1496,11 @@
      306.5,
      6.5
     ],
-    "max": 400
+    "max": 400,
+    "n": [
+     303.2,
+     363.1
+    ]
    }
   ],
   "sportp": [
@@ -1304,7 +1514,11 @@
      306.5,
      6.5
     ],
-    "max": 60
+    "max": 60,
+    "n": [
+     221.0,
+     286.0
+    ]
    },
    {
     "sig": "ps",
@@ -1316,7 +1530,67 @@
      306.5,
      6.5
     ],
-    "max": 400
+    "max": 400,
+    "n": [
+     303.2,
+     363.1
+    ]
+   }
+  ]
+ },
+ "leftText": {
+  "_note": "0.3.10: screen coordinates from the design (layout.svg, texts anchored as template.html does). x = right end for align right, glyph = where the first glyph's ink starts for align left; base = baseline; size = the design font size (the aux font is baked at 29.3269). bar: moves with that bar's needle along the slant.",
+  "comfort": [
+   {
+    "key": "cons",
+    "align": "right",
+    "x": 303.69,
+    "base": 205.5,
+    "size": 27.1324,
+    "bar": 0
+   },
+   {
+    "key": "avgO",
+    "str": "Ø",
+    "align": "left",
+    "glyph": 264.4,
+    "base": 444.9,
+    "size": 24.4
+   },
+   {
+    "key": "avg",
+    "align": "right",
+    "x": 356.08,
+    "base": 446.18,
+    "size": 29.3269
+   },
+   {
+    "key": "avgUnit",
+    "str": "km/L",
+    "align": "left",
+    "glyph": 361.7,
+    "base": 445.1,
+    "size": 14.0
+   }
+  ],
+  "eco": [
+   {
+    "key": "bonus",
+    "align": "right",
+    "x": 197.91,
+    "base": 501.23,
+    "size": 29.3269,
+    "bar": 0
+   },
+   {
+    "key": "bonusUnit",
+    "str": "km",
+    "align": "left",
+    "glyph": 200.5,
+    "base": 498.6,
+    "size": 18.4,
+    "bar": 0,
+    "with": "bonus"
    }
   ]
  }

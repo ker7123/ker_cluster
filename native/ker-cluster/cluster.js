@@ -6,7 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 
-const VERSION = '0.3.10';
+const VERSION = '0.3.11';
 const HERE = __dirname;
 const STATE = process.env.KER_CLUSTER_STATE || '/var/opt/ker-cluster';
 const CR_DIR = process.env.KER_CLUSTER_CR || '/var/opt/cluster-render/current';
@@ -238,7 +238,13 @@ signals.start([
         statusRangeTankStatus: N('KombiIF.statusRangeTankStatus', (v) => {   // litres (255 = none; checked: 21 L, range 221 km)
             const l = v && v.fluidLevelFuelTank;
             if (!isNum(l) || l < 0 || l >= 255) return;
-            last.fuel = Math.min(1, l / TANK_L); apply('fuel'); }) } }
+            last.fuel = Math.min(1, l / TANK_L); apply('fuel'); }),
+        // 0.3.10 trip average for COMFORT's Ø readout: consumptionAverage1BC1 x 0.1 in the cluster's unit
+        statusBordcomputerAverage: N('KombiIF.statusBordcomputerAverage', avgSample) } },
+    { id: 'de.bmw.infotainment.vehicle.CDS2', tag: 'CDS2', names: {
+        statusInjectionVolume: N('CDS2.statusInjectionVolume', injSample) } },
+    { id: 'de.bmw.infotainment.drivingexcitement.Efficiencytainment', tag: 'Eff', names: {
+        statusPowerRelativRecuperation: N('Eff.statusPowerRelativRecuperation', recupSample) } }
 ], log);
 // left area (0.3.10): torque kg.m and power PS from the engine torque; economy and bonus range: signals not confirmed yet
 const aux = { nm: 0, at: 0 };
@@ -248,6 +254,54 @@ function showAux() {
     ctl.aux('tq', nm / 9.80665);
     ctl.aux('ps', nm * last.rpm / 7023.5);
 }
+// COMFORT economy (0.3.10). Signal facts from Cluster Redline's notes (economy-gauge.js / aux-info.js), our own code:
+//  - CDS2.statusInjectionVolume.injectionVolumeFuelEngine: a counter of injected fuel in µl that wraps at 65536, about once
+//    a second: l/h = counts a second x 0.0036; km/L = km/h / (l/h). Under 3 km/h: no value; under 0.3 l/h moving, or the
+//    engine stopped (auto start-stop): fuel cut, the gauge full and a dash.
+//  - KombiIF.statusBordcomputerAverage: consumptionAverage1BC1 x 0.1 in statusUnitOfMeasurementConsumptionBC (km/L or
+//    l/100 km, mpg turned into km/L).
+//  - Efficiencytainment.statusPowerRelativRecuperation: 4 bits, 0 on the accelerator, 10 foot off, 15 none -> the
+//    battery cell and a dash.
+const eco = { s: [], kml: null, cut: 0 };
+function injCount(v) {
+    let c = v && typeof v === 'object' && !Buffer.isBuffer(v) ? v.injectionVolumeFuelEngine : v;
+    if (Buffer.isBuffer(c) || (c && c.type === 'Buffer')) { const b = Buffer.isBuffer(c) ? c : Buffer.from(c.data); c = b.length >= 2 ? b.readUInt16BE(0) : null; }
+    if (typeof c === 'string' && /^[0-9a-f]{4}/i.test(c)) c = parseInt(c.slice(0, 4), 16);
+    return isNum(c) && c >= 0 && c < 0xffff ? c : null;
+}
+function injSample(v) {
+    const c = injCount(v); if (c === null) return;
+    const now = Date.now();
+    eco.s.push({ at: now, c: c });
+    while (eco.s.length > 2 && eco.s[1].at <= now - 1200) eco.s.shift();
+    showEco();
+}
+function showEco() {
+    const s = eco.s, a = s[0], b = s[s.length - 1], now = Date.now();
+    let kml = null, cut = 0;
+    if (b && now - b.at <= 3000 && s.length >= 2 && b.at - a.at >= 900) {
+        let n = 0; for (let i = 1; i < s.length; i++) n += (s[i].c - s[i - 1].c + 65536) % 65536;
+        const lph = n / ((b.at - a.at) / 1000) * 0.0036;
+        if (last.rpm < 200) cut = 1;
+        else if (last.speed >= 3) { if (lph < 0.3) cut = 1; else kml = Math.min(99.9, last.speed / lph); }
+    }
+    eco.kml = kml; eco.cut = cut;
+    if (ctl) { ctl.aux('cut', cut); ctl.aux('cons', kml); }
+}
+function avgSample(v) {
+    const raw = v && v.consumptionAverage1BC1;
+    if (!isNum(raw) || raw <= 0 || raw === 4095 || raw >= 65535) return;
+    const U = { VERBRAUCH_IN_L_S_100KM: 1, VERBRAUCH_IN_MPG_UK: 2, VERBRAUCH_IN_MPG_US: 3, VERBRAUCH_IN_KM_S_L: 4 };
+    const uu = v.statusUnitOfMeasurementConsumptionBC, u = typeof uu === 'string' ? U[uu] : uu, n = raw * 0.1;
+    const kml = u === 1 ? 100 / n : u === 2 ? n * 0.3540061899 : u === 3 ? n * 0.425143707 : u === 4 ? n : null;
+    if (kml !== null && ctl) ctl.aux('avg', kml);
+}
+function recupSample(v) {
+    const r = pick(v, /recup/i);
+    if (!isNum(r)) return;
+    if (ctl) ctl.aux('recup', r > 0 && r < 15 ? 1 : 0);
+}
+
 // PC check only (tools/cluster-build/mock_render.js): KER_CLUSTER_FAKE=1 feeds made-up values. Never set on the car.
 if (process.env.KER_CLUSTER_FAKE === '1') {
     let t = 0;
@@ -257,6 +311,7 @@ if (process.env.KER_CLUSTER_FAKE === '1') {
         last.rpm = 1500 + 3000 * (0.5 + 0.5 * Math.sin(t * 2)); apply('rpm');
         last.temp = 90; apply('temp'); last.fuel = 0.6; apply('fuel');
         aux.nm = 250 + 200 * Math.sin(t * 1.3); aux.at = Date.now(); showAux();
+        if (ctl) { ctl.aux('cons', 8 + 10 * (0.5 + 0.5 * Math.sin(t * 0.7))); ctl.aux('avg', 10.9); }
         gb.pos = 'D'; gb.gear = 1 + Math.floor(s / 40); showGear();
         const m = ['comfort', 'sport', 'sportp', 'eco'][Math.floor(t / 0.4) % 4];   // a mode change every 8 s
         if (m !== last.mode) { last.mode = m; apply('mode'); }
@@ -267,6 +322,7 @@ setInterval(() => {
     const now = Date.now();
     if (now - sp.rawAt > 4000 && last.speed) { last.speed = 0; apply('speed'); }
     if (aux.at && now - aux.at > 3000) { aux.at = 0; showAux(); }
+    if (eco.s.length && now - eco.s[eco.s.length - 1].at > 3000) { eco.s = []; showEco(); }
 }, 1000);
 
 // 0.3.10 rate log (gauge smoothness): once a minute, how often speed / rpm arrived and how many renderer animations each
@@ -278,6 +334,7 @@ setInterval(() => {
     const per = (k) => { const n = seen[k] ? seen[k].n : 0, d = n - (lastSeen[k] || 0); lastSeen[k] = n; return (d / 60).toFixed(1); };
     const r = ctl.rates(), a = (k) => ((r[k] || 0) / 60).toFixed(1);
     log('rates/s: speed in ' + per('Speed.vehicleSpeed') + ', rpm in ' + per('CDS.statusEngineSpeed2') + ', torque in ' + per('FES.statusActualValueTorque2') +
+        ', injection in ' + per('CDS2.statusInjectionVolume') + ' (km/L ' + (eco.cut ? 'cut' : eco.kml === null ? '-' : eco.kml.toFixed(1)) + ')' +
         ' | animations plate ' + a('plate') + ', band ' + a('band') + ', left ' + a('left') + ' | renderer budget events ' + budgetN + '/min');
     budgetN = 0;
 }, 60000);

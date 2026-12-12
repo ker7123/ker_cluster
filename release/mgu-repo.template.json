@@ -5,7 +5,7 @@
       "id": "ker-cluster",
       "kind": "tool",
       "title": "Custom cluster (ker7123)",
-      "version": "0.3.10",
+      "version": "0.3.11",
       "path": "native/ker-cluster",
       "mguHmi": [
         "ID7"

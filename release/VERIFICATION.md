@@ -33,3 +33,9 @@
 - Signals: torque = FES.statusActualValueTorque2.actualValueTorqueCrankshaft, (raw - 2047) * 0.5 Nm (Cluster Redline's notes; check against the drive log), power = Nm * rpm / 7023.5 PS. Economy, recuperation and bonus range are not connected (no confirmed signal): those needles stay at 0.
 - Rate log once a minute in cluster.log (`rates/s:`): speed / rpm / torque signals in, renderer animations started for plate, band and left, renderer budget events. To decide whether the needles should be driven by the app (about 40 updates/s) instead of renderer animations.
 - Checked: PC preview stills of all four modes with made-up values, `test_left_fallback.js`, `test_priority.js`. Not run against the mock renderer this time.
+
+## 2026-12-13 — 0.3.11 (not yet on the car)
+
+- Left area readouts as the design draws them (layout.json `leftText`, one new baked font `aux`: Saira Expanded ExtraBold 29.33, `tools/cluster-build/bake_aux_font.js`; each text scaled by its rect): COMFORT live km/L (moves with its needle along the slant; a dash while recuperating, in a fuel cut or below 3 km/h), the fixed trip average `Ø 12.5 km/L` at the bottom (the scale's 60 is not labelled: the average sits there), ECO PRO bonus number + km (moves with its needle; hidden until a bonus signal exists). Needles reach as far as the design's (layout.json `leftGauges[..].n`). Readouts fade out and in with the mode change.
+- Economy signals (facts from Cluster Redline's notes, our code): CDS2.statusInjectionVolume (µl counter, l/h = counts a second x 0.0036, km/L = km/h / l/h), KombiIF.statusBordcomputerAverage (consumptionAverage1BC1 x 0.1 in the cluster's unit), Efficiencytainment.statusPowerRelativRecuperation (0 / 10 foot off / 15 none) for the battery cell.
+- Assets: +1 font, a mode change at 15 of 16 (test_left_fallback counts fonts from layout.json). Checked in the PC preview (all four modes) and both cluster-build tests.
