@@ -26,3 +26,10 @@
 - Pixel memory: shared about 3.6 MB, a mode sheet 1.6 MB; about 5.2 MB steady, 6.8 MB during a change (0.3.8: about 3.8 / 6.4 MB, when both sets were accepted).
 - Checked in the PC emulator (preview): COMFORT, ECO PRO, SPORT, SPORT+ stills and a SPORT -> SPORT+ change. ETC2 RGB RMSE (visible pixels): base 2.37, panel 2.43, mode sheets 5.94-7.28 (`texture-verification.json`).
 - `test_priority.js`, `test_left_fallback.js` (now also: assets in a change incl. fonts <= 16) and `verify_snapshot.py` pass. Not checked: the aurora's GPU cost on the MGU, `time_fps` on the car's cluster-render.
+
+## 2026-12-13 — 0.3.10 (not yet on the car)
+
+- Left area gauges live (layout.json `leftGauges`, one shader on the left layers): a fill (#A8A8A8 at the start -> white at its end, ticks under it black) and a needle (white core fading at both ends, glow #D0E0FF 55%) per bar. SPORT / SPORT+: torque kg.m 0-60 and power PS 0-400; COMFORT: economy 0-60 (top -> down) and the recuperation cell; ECO PRO: bonus range 0-5. Bars measured from the mode pictures (s = x + K*y). In a mode change the left needles go to 0 with the old picture and come back with the new one.
+- Signals: torque = FES.statusActualValueTorque2.actualValueTorqueCrankshaft, (raw - 2047) * 0.5 Nm (Cluster Redline's notes; check against the drive log), power = Nm * rpm / 7023.5 PS. Economy, recuperation and bonus range are not connected (no confirmed signal): those needles stay at 0.
+- Rate log once a minute in cluster.log (`rates/s:`): speed / rpm / torque signals in, renderer animations started for plate, band and left, renderer budget events. To decide whether the needles should be driven by the app (about 40 updates/s) instead of renderer animations.
+- Checked: PC preview stills of all four modes with made-up values, `test_left_fallback.js`, `test_priority.js`. Not run against the mock renderer this time.

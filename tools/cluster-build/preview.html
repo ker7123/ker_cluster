@@ -86,6 +86,10 @@ function loop(now) {
         if ($('demo').checked) { v = demo(0.05); ['spd', 'rpm', 'tmp', 'fuel'].forEach((k) => { $(k).value = v[k]; $('o_' + k).textContent = Math.round(v[k]); }); $('gear').value = v.gear; }
         else v = { spd: +$('spd').value, rpm: +$('rpm').value, tmp: +$('tmp').value, fuel: +$('fuel').value, gear: $('gear').value };
         ctl.speed(v.spd); ctl.rpm(v.rpm); ctl.temp(v.tmp); ctl.fuel(v.fuel / 65); ctl.gear(v.gear); ctl.mode($('mode').value); ctl.eco(12);
+        // left area (0.3.10): torque from a made-up curve over rpm, power from it; economy / recuperation / bonus are made up here
+        const tq = window.fakeTq !== undefined ? window.fakeTq : 30 + 22 * Math.sin(Math.min(1, v.rpm / 5000) * Math.PI * 0.6);
+        ctl.aux('tq', tq); ctl.aux('ps', tq * 9.80665 * v.rpm / 7023.5);
+        ctl.aux('cons', window.fakeCons !== undefined ? window.fakeCons : 18); ctl.aux('recup', window.fakeRecup || 0); ctl.aux('bonus', window.fakeBonus !== undefined ? window.fakeBonus : 2.4);
     }
     cr.set(mapLayer, { visible: $('map').checked });
     ctl.show($('on').checked);

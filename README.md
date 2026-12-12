@@ -20,7 +20,7 @@ Open [preview/ker-cluster-preview.html](preview/ker-cluster-preview.html) locall
 | Plate and Band | ≤50 changed targets/s each; existing renderer interpolation | Primary |
 | Digital speed | ≤one changed target every 33 ms | Primary |
 | SPORT+ RPM lights | Segment/blink changes only; renderer clock | Primary |
-| Left auxiliary | Static except mode transition; future target 10–15 Hz | Signal integration pending |
+| Left auxiliary | Fill + needle, ≤20 changed targets/s each (0.3.10) | Torque/power connected (scale to be checked); economy, recuperation, bonus not yet |
 | Fuel and temperature | ≤5 changed targets/s each | Secondary |
 
 In SPORT and SPORT+, Plate displays RPM and Band displays speed, according to the existing design. In ECO PRO the Band is intended to display instantaneous economy, but its real vehicle signal is not connected. No fabricated consumption or auxiliary-gauge data has been added.

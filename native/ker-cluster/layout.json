@@ -1224,5 +1224,100 @@
     0.85
    ]
   ]
+ },
+ "leftGauges": {
+  "_note": "0.3.10: bars in the left picture's pixels (424x332): s = x + K*y across the bar, y at 0 and at full. comfort: economy 0-60 top->down, recuperation cell below; eco: bonus 0-5; sport: torque kg.m 0-60, power PS 0-400",
+  "comfort": [
+   {
+    "sig": "cons",
+    "s": [
+     243.1,
+     274.2
+    ],
+    "y": [
+     24.0,
+     264.0
+    ],
+    "max": 60
+   },
+   {
+    "sig": "recup",
+    "s": [
+     243.1,
+     274.2
+    ],
+    "y": [
+     266.0,
+     323.0
+    ],
+    "max": 1
+   }
+  ],
+  "eco": [
+   {
+    "sig": "bonus",
+    "s": [
+     317.5,
+     348.7
+    ],
+    "y": [
+     318.5,
+     19.0
+    ],
+    "max": 5
+   }
+  ],
+  "sport": [
+   {
+    "sig": "tq",
+    "s": [
+     232.3,
+     265.5
+    ],
+    "y": [
+     306.5,
+     6.5
+    ],
+    "max": 60
+   },
+   {
+    "sig": "ps",
+    "s": [
+     322.6,
+     353.8
+    ],
+    "y": [
+     306.5,
+     6.5
+    ],
+    "max": 400
+   }
+  ],
+  "sportp": [
+   {
+    "sig": "tq",
+    "s": [
+     232.3,
+     265.5
+    ],
+    "y": [
+     306.5,
+     6.5
+    ],
+    "max": 60
+   },
+   {
+    "sig": "ps",
+    "s": [
+     322.6,
+     353.8
+    ],
+    "y": [
+     306.5,
+     6.5
+    ],
+    "max": 400
+   }
+  ]
  }
 }

@@ -6,7 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 
-const VERSION = '0.3.9';
+const VERSION = '0.3.10';
 const HERE = __dirname;
 const STATE = process.env.KER_CLUSTER_STATE || '/var/opt/ker-cluster';
 const CR_DIR = process.env.KER_CLUSTER_CR || '/var/opt/cluster-render/current';
@@ -227,13 +227,27 @@ signals.start([
             const list = v && enumOf(v.requestSwitchDrivingExperienceInstrumentPackDisplay, { KOMBI_LISTE_NICHT_ANZEIGEN: 0, KOMBI_LISTE_ANZEIGEN: 1, INITIALISIERUNG: 2, SIGNAL_UNGUELTIG: 3 });
             const was = modeList; modeList = list === 'KOMBI_LISTE_ANZEIGEN';
             if (modeList !== was) { if (!modeList) panelSince = Date.now(); log('BMW drive mode list ' + (modeList ? 'shown' : 'gone')); }
-            const m = modeOf(v); if (m && m !== last.mode) { last.mode = m; apply('mode'); } }) } },
+            const m = modeOf(v); if (m && m !== last.mode) { last.mode = m; apply('mode'); } }),
+        // 0.3.10 torque for the left area (SPORT / SPORT+): actualValueTorqueCrankshaft, raw 2047 = 0 Nm, 0.5 Nm a step
+        // (Cluster Redline's notes; to be checked in the drive log). Power from torque and rpm.
+        statusActualValueTorque2: N('FES.statusActualValueTorque2', (v) => {
+            const r = v && v.actualValueTorqueCrankshaft;
+            if (!isNum(r) || r >= 4094) return;
+            aux.nm = Math.max(0, (r - 2047) * 0.5); aux.at = Date.now(); showAux(); }) } },
     { id: 'de.bmw.infotainment.KombiIF', tag: 'KombiIF', names: {
         statusRangeTankStatus: N('KombiIF.statusRangeTankStatus', (v) => {   // litres (255 = none; checked: 21 L, range 221 km)
             const l = v && v.fluidLevelFuelTank;
             if (!isNum(l) || l < 0 || l >= 255) return;
             last.fuel = Math.min(1, l / TANK_L); apply('fuel'); }) } }
 ], log);
+// left area (0.3.10): torque kg.m and power PS from the engine torque; economy and bonus range: signals not confirmed yet
+const aux = { nm: 0, at: 0 };
+function showAux() {
+    if (!ctl) return;
+    const fresh = Date.now() - aux.at < 3000, nm = fresh ? aux.nm : 0;
+    ctl.aux('tq', nm / 9.80665);
+    ctl.aux('ps', nm * last.rpm / 7023.5);
+}
 // PC check only (tools/cluster-build/mock_render.js): KER_CLUSTER_FAKE=1 feeds made-up values. Never set on the car.
 if (process.env.KER_CLUSTER_FAKE === '1') {
     let t = 0;
@@ -242,6 +256,7 @@ if (process.env.KER_CLUSTER_FAKE === '1') {
         sp.raw = s * 64; sp.rawAt = Date.now(); showSpeed();
         last.rpm = 1500 + 3000 * (0.5 + 0.5 * Math.sin(t * 2)); apply('rpm');
         last.temp = 90; apply('temp'); last.fuel = 0.6; apply('fuel');
+        aux.nm = 250 + 200 * Math.sin(t * 1.3); aux.at = Date.now(); showAux();
         gb.pos = 'D'; gb.gear = 1 + Math.floor(s / 40); showGear();
         const m = ['comfort', 'sport', 'sportp', 'eco'][Math.floor(t / 0.4) % 4];   // a mode change every 8 s
         if (m !== last.mode) { last.mode = m; apply('mode'); }
@@ -251,4 +266,18 @@ if (process.env.KER_CLUSTER_FAKE === '1') {
 setInterval(() => {
     const now = Date.now();
     if (now - sp.rawAt > 4000 && last.speed) { last.speed = 0; apply('speed'); }
+    if (aux.at && now - aux.at > 3000) { aux.at = 0; showAux(); }
 }, 1000);
+
+// 0.3.10 rate log (gauge smoothness): once a minute, how often speed / rpm arrived and how many renderer animations each
+// gauge started (one animation = one move the renderer draws in between), plus how often the renderer held us back.
+let budgetN = 0, lastSeen = {};
+cr.on('budget', (c, m, why) => { budgetN++; if (budgetN <= 5) log('budget ' + c + '/' + m + (why ? ': ' + why : '')); });
+setInterval(() => {
+    if (!ctl || !ctl.rates) return;
+    const per = (k) => { const n = seen[k] ? seen[k].n : 0, d = n - (lastSeen[k] || 0); lastSeen[k] = n; return (d / 60).toFixed(1); };
+    const r = ctl.rates(), a = (k) => ((r[k] || 0) / 60).toFixed(1);
+    log('rates/s: speed in ' + per('Speed.vehicleSpeed') + ', rpm in ' + per('CDS.statusEngineSpeed2') + ', torque in ' + per('FES.statusActualValueTorque2') +
+        ' | animations plate ' + a('plate') + ', band ' + a('band') + ', left ' + a('left') + ' | renderer budget events ' + budgetN + '/min');
+    budgetN = 0;
+}, 60000);

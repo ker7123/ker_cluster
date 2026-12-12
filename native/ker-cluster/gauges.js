@@ -50,11 +50,28 @@
     const FS_SHEET = HEAD + 'uniform sampler2D u_tex;\nuniform float u_alpha;\nvoid main(){ vec4 c = texture2D(u_tex, v_uv); gl_FragColor = vec4(c.rgb, c.a*u_alpha); }\n';
     function fsLeft(K, MA) {
         return HEAD + atFn('atL', MA.left, MA.size) + 'uniform sampler2D u_tex;\nuniform vec2 u_size;\nuniform vec2 u_org;\nuniform vec4 u_rest;\nuniform vec4 u_clip;\nuniform float u_shift;\nuniform float u_alpha;\n' +
-            inBox +
+            inBox + barFn(K) +
             'void main(){\n vec2 p = v_uv*u_size;\n vec2 sp = p + u_org;\n float s = sp.x + ' + f(K) + '*sp.y;\n' +
             ' float cl = smoothstep(u_clip.x - 1.0, u_clip.x + 1.0, s) * (1.0 - smoothstep(u_clip.y - 1.0, u_clip.y + 1.0, s)) * smoothstep(u_clip.z - 1.0, u_clip.z + 1.0, sp.y) * (1.0 - smoothstep(u_clip.w - 1.0, u_clip.w + 1.0, sp.y));\n' +
             ' vec2 q = p - vec2(u_shift, 0.0);\n vec2 r = (q - u_rest.xy) / u_rest.zw;\n float ok = inbox(r);\n' +
-            ' vec4 c = texture2D(u_tex, atL(clamp(r, 0.002, 0.998)));\n gl_FragColor = vec4(c.rgb, c.a * ok * cl * u_alpha);\n}\n';
+            ' vec4 c = texture2D(u_tex, atL(clamp(r, 0.002, 0.998)));\n vec3 col = c.rgb; float a = c.a * ok;\n' +
+            ' vec2 pp = q - u_rest.xy;\n bar(col, a, pp, u_b0, u_n0);\n bar(col, a, pp, u_b1, u_n1);\n' +
+            ' gl_FragColor = vec4(col, a * cl * u_alpha);\n}\n';
+    }
+    /* 0.3.10: the left area's gauges (design: fill light grey #A8A8A8 at the start -> white at its end, the end follows the
+     * fill; needle like the band's: white core fading at both ends, weak glow #D0E0FF 55%). One bar: b = (s0, s1, y at 0,
+     * y at full) in the picture's pixels, s = x + K*y across the slanted bar; n = the needle's y. Ticks under the fill go black. */
+    function barFn(K) {
+        return 'uniform vec4 u_b0;\nuniform vec4 u_b1;\nuniform float u_n0;\nuniform float u_n1;\n' +
+            'void bar(inout vec3 col, inout float a, vec2 pp, vec4 b, float n){\n' +
+            ' if (b.y <= b.x) return;\n float s = pp.x + ' + f(K) + '*pp.y;\n float inS = step(b.x, s)*step(s, b.y);\n' +
+            ' float len = abs(n - b.z);\n float lo = min(b.z, n), hi = max(b.z, n);\n' +
+            ' if (inS > 0.5 && len > 0.5 && pp.y >= lo && pp.y <= hi && a > 0.5) {\n' +
+            '  float t = abs(pp.y - b.z) / len;\n bool tick = col.b > col.r + 0.05 && col.r < 0.3;\n' +
+            '  col = tick ? vec3(0.0) : mix(vec3(0.659), vec3(1.0), t);\n }\n' +
+            ' float d = abs(pp.y - n);\n float e = smoothstep(b.x - 10.0, b.x - 1.0, s) * (1.0 - smoothstep(b.y + 1.0, b.y + 10.0, s));\n' +
+            ' float core = (1.0 - smoothstep(0.7, 1.6, d)) * e, glow = (1.0 - smoothstep(1.2, 5.0, d)) * 0.55 * e;\n' +
+            ' col = mix(col, vec3(0.816, 0.878, 1.0), glow * (1.0 - core) * (1.0 - a*0.5));\n col = mix(col, vec3(1.0), core);\n a = max(a, max(core, glow));\n}\n';
     }
 
     /* The three panel faces (2026-12-12 design): base under them, SPORT+ red faded in by u_red (the panel picture's
@@ -265,6 +282,7 @@
             if (wait > 0) { this.timer = setTimeout(() => { this.timer = null; this.set(this.want, Date.now()); }, wait); return; }
             const from = this.at(now), dur = Math.max(this.minMs, Math.min(MAX_MS, now - this.last));
             this.from = from; this.to = v; this.t0 = now; this.dur = dur; this.last = now;
+            Mover.count[this.label || this.name] = (Mover.count[this.label || this.name] || 0) + 1;
             this.anim = this.cr.animate(this.ref, { property: 'uniform', name: this.name, anim: this.anim,
                 keys: '0:' + from.toFixed(2) + ' ' + dur + ':' + v.toFixed(2) });
         }
@@ -296,7 +314,7 @@
         release(now) { this.hold = false; this.last = 0; if (this.track) { this.track = null; Mover.tracks.delete(this); } this.set(this.want, now); }
     }
     const FRAME = 25;
-    Mover.tracks = new Set(); Mover.tick = null;
+    Mover.tracks = new Set(); Mover.tick = null; Mover.count = {};   // count: renderer animations started, by gauge (0.3.10 rate log)
     Mover.frame = function () {
         const now = Date.now();
         Mover.tracks.forEach((mv) => {
@@ -375,6 +393,16 @@
         const loLx = leftLo ? new Mover(cr, leftLo, 'u_shift', 0) : null, loLa = leftLo ? new Mover(cr, leftLo, 'u_alpha', 1) : null;
         const hiLx = leftHi ? new Mover(cr, leftHi, 'u_shift', 0) : null, hiLa = leftHi ? new Mover(cr, leftHi, 'u_alpha', 0) : null;
         layerActive(leftHi, false);
+        // 0.3.10: the left area's gauges (layout.json leftGauges): torque / power, economy, bonus range
+        const LG = L.leftGauges || {}, AUX = { cons: 0, recup: 0, bonus: 0, tq: 0, ps: 0 };
+        const barOf = (m, i) => { const b = LG[m] && LG[m][i]; return b && b.s ? b : null; };
+        const zeroY = (m, i) => { const b = barOf(m, i); return b ? b.y[0] : 0; };
+        const valY = (m, i) => { const b = barOf(m, i); return b ? b.y[0] + (b.y[1] - b.y[0]) * Math.max(0, Math.min(1, (AUX[b.sig] || 0) / b.max)) : 0; };
+        const geo = (r, m) => { if (r) [0, 1].forEach((i) => { const b = barOf(m, i); cr.uniform(r, 'u_b' + i, b ? [b.s[0], b.s[1], b.y[0], b.y[1]] : [0, 0, 0, 0]); }); };
+        geo(leftLo, mode); geo(leftHi, mode);
+        const loN = leftLo ? [0, 1].map((i) => { const mv = new Mover(cr, leftLo, 'u_n' + i, zeroY(mode, i), 50); mv.label = 'left'; return mv; }) : [];
+        const hiN = leftHi ? [0, 1].map((i) => new Mover(cr, leftHi, 'u_n' + i, zeroY(mode, i), 50)) : [];
+        const pushLeft = () => { const now = Date.now(); loN.forEach((mv, i) => mv.set(valY(mode, i), now)); };
         let textAnim = 0;
 
         // band
@@ -392,7 +420,7 @@
         };
         palette(L.modes[mode].pal);
         const by0 = B.y0 - br[1];
-        const bandNy = new Mover(cr, band, 'u_ny', by0);
+        const bandNy = new Mover(cr, band, 'u_ny', by0); bandNy.label = 'band';
         const bandShift = new Mover(cr, band, 'u_shift', 0);
         const bandLx = new Mover(cr, band, 'u_lx', 0), bandLa = new Mover(cr, band, 'u_la', 1);
 
@@ -408,7 +436,7 @@
         const lset = (m) => { cr.uniform(plate, 'u_lset', [P.labelSets.indexOf(L.modes[m].plate)]); };
         lset(mode);
         const py0 = P.y0 - pr[1];
-        const plateNy = new Mover(cr, plate, 'u_ny', py0);
+        const plateNy = new Mover(cr, plate, 'u_ny', py0); plateNy.label = 'plate';
         const plateLx = new Mover(cr, plate, 'u_lx', 0), plateLa = new Mover(cr, plate, 'u_la', 1);
 
         // SPORT+ shift lights
@@ -503,7 +531,8 @@
             setTimeout(() => {
                 cur = modeSet(to);
                 if (LF) {
-                    [leftLo, leftHi].forEach((r) => cr.bind(r, 'u_tex', cur.sheet));
+                    [leftLo, leftHi].forEach((r) => { cr.bind(r, 'u_tex', cur.sheet); geo(r, to); });
+                    loN.concat(hiN).forEach((mv, j) => { mv.keys([[0, zeroY(to, j % 2)]], 'linear', Date.now()); mv.want = valY(to, j % 2); });
                     loLx.keys([[0, 0]], 'linear', Date.now()); loLa.keys([[0, 1]], 'linear', Date.now());
                     hiLx.keys([[0, 0]], 'linear', Date.now()); hiLa.keys([[0, 0]], 'linear', Date.now());
                 }
@@ -511,7 +540,7 @@
                 cr.bind(plate, 'u_patch', cur.sheet); lset(to);
                 say('mode', Mt.name);
                 indA.want = Mt.ind ? 1 : 0; indSeg = -1; indBlink = -1;
-                [plateNy, bandNy, bandShift, plateLx, plateLa, bandLx, bandLa, indA, loLx, loLa, hiLx, hiLa].forEach((mv) => { if (mv && mv.hold) mv.release(Date.now()); });
+                [plateNy, bandNy, bandShift, plateLx, plateLa, bandLx, bandLa, indA, loLx, loLa, hiLx, hiLa].concat(loN, hiN).forEach((mv) => { if (mv && mv.hold) mv.release(Date.now()); });
                 indA.set(indA.want, Date.now());
                 push(); layerActive(ind, !!Mt.ind);
                 setTimeout(() => {   // the stand-ins go once the new pictures are bound; only then the next change
@@ -569,6 +598,7 @@
                 bandNy.keys([[0, bandNy.at(now)], [450, by0], [550, by0], [DUR, bandY(to)]], EASE, now);
                 bandShift.keys([[0, 0], [MID, B.shift], [DUR, 0]], EASE, now);
                 if (loLa) { loLa.keys([[0, 1], [450, 0]], EASE, now); loLx.keys([[0, 0], [450, 80]], EASE, now); }
+                loN.forEach((mv, i) => mv.keys([[0, mv.at(now)], [450, zeroY(from, i)]], EASE, now));
                 if (Mf.plate !== Mt.plate) { plateLa.keys([[0, 1], [450, 0], [550, 0], [DUR, 1]], EASE, now); plateLx.keys([[0, 0], [450, P.slide], [550, P.slide], [DUR, 0]], EASE, now); }
                 if (Mf.band !== Mt.band) { bandLa.keys([[0, 1], [450, 0], [550, 0], [DUR, 1]], EASE, now); bandLx.keys([[0, 0], [450, B.slide], [550, B.slide], [DUR, 0]], EASE, now); }
                 if (Mf.ind && !Mt.ind) { indA.want = 0; indA.keys([[0, 1], [200, 1], [MID, 0]], EASE, now); }
@@ -578,7 +608,7 @@
                     mode = to;
                     cr.bind(band, 'u_band', next.sheet); palette(Mt.pal);
                     cr.bind(plate, 'u_patch', next.sheet); lset(to);
-                    if (leftHi) cr.bind(leftHi, 'u_tex', next.sheet);
+                    if (leftHi) { cr.bind(leftHi, 'u_tex', next.sheet); geo(leftHi, to); hiN.forEach((mv, i) => mv.keys([[0, zeroY(to, i)]], 'linear', Date.now())); }
                     const tMid = Date.now();
                     // the panel: aurora colours from where they are now to the new mode's, SPORT+ red in or out
                     // (one change at a time: the last one ended at the old mode's colours)
@@ -591,7 +621,7 @@
                 }, MID);
                 setTimeout(() => {   // done: the lower sheet takes the new picture, the old mode's pictures go
                     const t = Date.now();
-                    if (leftLo) cr.bind(leftLo, 'u_tex', next.sheet);
+                    if (leftLo) { cr.bind(leftLo, 'u_tex', next.sheet); geo(leftLo, to); loN.forEach((mv, i) => mv.keys([[0, zeroY(to, i)]], 'linear', Date.now())); }
                     setTimeout(() => {
                         const tEnd = Date.now();
                         aurSet('u_a', auroraOf(to)); panMx.keys([[0, 1]], 'linear', tEnd);
@@ -599,7 +629,8 @@
                         if (hiLx) { hiLx.keys([[0, 0]], 'linear', tEnd); hiLa.keys([[0, 0]], 'linear', tEnd); }
                         layerActive(leftHi, false); layerActive(ind, !!Mt.ind);
                         dropSet(cur); cur = next;
-                        [plateNy, bandNy, bandShift, plateLx, plateLa, bandLx, bandLa, indA, loLx, loLa, hiLx, hiLa].forEach((mv) => { if (mv && mv.hold) mv.release(tEnd); });
+                        loN.concat(hiN).forEach((mv, j) => { mv.want = valY(to, j % 2); });
+                        [plateNy, bandNy, bandShift, plateLx, plateLa, bandLx, bandLa, indA, loLx, loLa, hiLx, hiLa].concat(loN, hiN).forEach((mv) => { if (mv && mv.hold) mv.release(tEnd); });
                         busy = false; push();
                         if (queued) { const q = queued; queued = null; change(q); }
                     }, 150);
@@ -626,7 +657,11 @@
                 else if (!speedTimer) speedTimer = setTimeout(() => { speedTimer = null; lastSpeedText = Date.now(); say('speed', speedWant); }, 33 - (now - lastSpeedText));
             },
             rpm(r) { V.rpm = Math.max(0, r || 0); push(); },
-            eco(e) { V.eco = Math.max(0, e || 0); push(); },   // instant economy (km/L), the band in ECO PRO: no signal yet
+            eco(e) { V.eco = Math.max(0, e || 0); push(); },
+            // left area values (0.3.10): tq kg.m, ps PS, cons (economy, 0-60), recup 0..1, bonus km
+            aux(k, v) { if (!(k in AUX)) return; AUX[k] = Math.max(0, +v || 0); pushLeft(); },
+            // renderer animations started per gauge since the last call (cluster.js logs them every minute)
+            rates() { const c = Mover.count; Mover.count = {}; return c; },   // instant economy (km/L), the band in ECO PRO: no signal yet
             temp(c) {   // 50..150 °C
                 const known = c !== null && c !== undefined, y = sy0 - clamp01(((known ? c : 50) - 50) / 100) * span, now = Date.now();
                 temp.set(y, now); if (gm) gm.ty.set(y + gdy, now);
