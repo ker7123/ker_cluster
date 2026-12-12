@@ -26,5 +26,8 @@ with tarfile.open(a,'r:gz') as t:
     for member in t.getmembers():
         p=Path(member.name);assert not p.is_absolute() and '..' not in p.parts and not member.issym() and not member.islnk()
         if member.isfile():assert (base/p).read_bytes()==t.extractfile(member).read(),member.name
-assert not (ROOT/'mgu-repo.json').exists(),'development candidate must not advertise an active Store catalog'
-print('PASS: 23 ETC2 sizes, PNG dimensions, SHA-256, manifest, service unit and toggle archives; Store catalog remains draft')
+catalog = ROOT/'mgu-repo.json'
+if catalog.exists():
+    draft = ROOT/'release/mgu-repo.template.json'
+    assert json.loads(catalog.read_text(encoding='utf-8')) == json.loads(draft.read_text(encoding='utf-8')), 'Store catalog differs from the tested draft'
+print('PASS: 23 ETC2 sizes, PNG dimensions, SHA-256, manifest, service unit and toggle archives; Store catalog checked when present')

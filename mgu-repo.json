@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "components": [
+    {
+      "id": "ker-cluster",
+      "kind": "tool",
+      "title": "Custom cluster (ker7123)",
+      "version": "0.3.8",
+      "path": "native/ker-cluster",
+      "mguHmi": [
+        "ID7"
+      ],
+      "uninstallable": true,
+      "requires": {
+        "mgu-deploy": "0.7.0",
+        "cluster-render": "0.9.4"
+      }
+    },
+    {
+      "id": "ker_cluster_toggle",
+      "kind": "app",
+      "title": "Custom cluster",
+      "version": "0.1.0",
+      "path": "app/ker_cluster_toggle",
+      "build": "unit",
+      "mguHmi": [
+        "ID7"
+      ],
+      "uninstallable": true,
+      "requires": {
+        "ker-cluster": "0.2.0",
+        "app-privacy": "1.0.0"
+      }
+    }
+  ]
+}
