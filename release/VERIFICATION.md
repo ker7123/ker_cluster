@@ -18,3 +18,11 @@
 3. Connect and validate actual instantaneous economy signal in ECO; the preview's economy slider is simulated. Connect left auxiliary power/torque/economy signals with lower update priority. No guessed signal IDs or conversion units.
 4. Verify mode transition presentation and memory fallback on the real target (the inherited animation briefly sweeps the primary analog gauges to zero, while speed text is independent). Confirm all critical data remains available and accurate; adjust transition policy if necessary.
 5. Validate component ID/dependency ownership, MGU Store installation/uninstallation, and coexistence/migration with the old `aa_map_cluster` source. Publish a new version and root Store index only after approval.
+
+## 2026-12-12 layer split (not yet on the car)
+
+- One static base for every drive mode (`base.etc2`); the panel faces drawn again by a panel layer (z 11): SPORT+ red faded in by a uniform, an aurora in the glass (approved design: speed 4x, strength 100 %, colours per mode, `time_fps` 12). The panel_right radial light is removed. A mode change no longer sends a base sheet.
+- Each mode's band, left area and plate patch are one sheet (`mode_<mode>.etc2`, 1456x1100). Assets in a mode change, the 3 font atlases included: 14 of the renderer's 16 a client. Before the split, 0.3.8 needed 18 (7 shared + 4 per mode, twice + 3 fonts), so on the car the new mode's picture would be refused and the change would fall back to the swap without animation (an untested explanation of the step-like mode changes seen on the car).
+- Pixel memory: shared about 3.6 MB, a mode sheet 1.6 MB; about 5.2 MB steady, 6.8 MB during a change (0.3.8: about 3.8 / 6.4 MB, when both sets were accepted).
+- Checked in the PC emulator (preview): COMFORT, ECO PRO, SPORT, SPORT+ stills and a SPORT -> SPORT+ change. ETC2 RGB RMSE (visible pixels): base 2.37, panel 2.43, mode sheets 5.94-7.28 (`texture-verification.json`).
+- `test_priority.js`, `test_left_fallback.js` (now also: assets in a change incl. fonts <= 16) and `verify_snapshot.py` pass. Not checked: the aurora's GPU cost on the MGU, `time_fps` on the car's cluster-render.

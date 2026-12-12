@@ -30,39 +30,7 @@
       "mode": "0644"
     },
     {
-      "path": "band_comfort.etc2",
-      "mode": "0644"
-    },
-    {
-      "path": "band_eco.etc2",
-      "mode": "0644"
-    },
-    {
       "path": "band_mask.etc2",
-      "mode": "0644"
-    },
-    {
-      "path": "band_sport.etc2",
-      "mode": "0644"
-    },
-    {
-      "path": "band_sportp.etc2",
-      "mode": "0644"
-    },
-    {
-      "path": "base_comfort.etc2",
-      "mode": "0644"
-    },
-    {
-      "path": "base_eco.etc2",
-      "mode": "0644"
-    },
-    {
-      "path": "base_sport.etc2",
-      "mode": "0644"
-    },
-    {
-      "path": "base_sportp.etc2",
       "mode": "0644"
     },
     {
@@ -82,22 +50,6 @@
       "mode": "0644"
     },
     {
-      "path": "plate_patch_comfort.etc2",
-      "mode": "0644"
-    },
-    {
-      "path": "plate_patch_eco.etc2",
-      "mode": "0644"
-    },
-    {
-      "path": "plate_patch_sport.etc2",
-      "mode": "0644"
-    },
-    {
-      "path": "plate_patch_sportp.etc2",
-      "mode": "0644"
-    },
-    {
       "path": "sub_mask.etc2",
       "mode": "0644"
     },
@@ -106,19 +58,27 @@
       "mode": "0644"
     },
     {
-      "path": "left_comfort.etc2",
+      "path": "base.etc2",
       "mode": "0644"
     },
     {
-      "path": "left_eco.etc2",
+      "path": "panel.etc2",
       "mode": "0644"
     },
     {
-      "path": "left_sport.etc2",
+      "path": "mode_comfort.etc2",
       "mode": "0644"
     },
     {
-      "path": "left_sportp.etc2",
+      "path": "mode_eco.etc2",
+      "mode": "0644"
+    },
+    {
+      "path": "mode_sport.etc2",
+      "mode": "0644"
+    },
+    {
+      "path": "mode_sportp.etc2",
       "mode": "0644"
     }
   ],

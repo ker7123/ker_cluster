@@ -36,7 +36,7 @@ try { textHelper = require(path.join(CR_DIR, 'cluster_render_text.js')); } catch
 const gauges = require('./gauges.js');
 const L = JSON.parse(fs.readFileSync(path.join(HERE, 'layout.json'), 'utf8'));
 function load(name) {
-    const mm = /^mode\/(\w+)\/(\w+)$/.exec(name);   // a mode's picture: mode/<mode>/<base|plate_patch|band>
+    const mm = /^mode\/(\w+)\/(\w+)$/.exec(name);   // a mode's sheet: mode/<mode>/sheet
     const a = mm ? L.modeAssets[mm[1]][mm[2]] : L.assets[name], file = path.join(HERE, a.file);
     let data = fs.readFileSync(file);
     if (/\.gz$/.test(a.file)) data = zlib.gunzipSync(data);

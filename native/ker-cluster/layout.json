@@ -50,111 +50,51 @@
    "format": "etc2rgba",
    "w": 208,
    "h": 296
+  },
+  "base": {
+   "file": "base.etc2",
+   "format": "etc2rgba",
+   "w": 1920,
+   "h": 720
+  },
+  "panel": {
+   "file": "panel.etc2",
+   "format": "etc2rgba",
+   "w": 1388,
+   "h": 676
   }
  },
  "modeAssets": {
   "comfort": {
-   "base": {
-    "file": "base_comfort.etc2",
-    "format": "etc2rgba",
-    "w": 1920,
-    "h": 720
-   },
-   "plate_patch": {
-    "file": "plate_patch_comfort.etc2",
-    "format": "etc2rgba",
-    "w": 524,
-    "h": 612
-   },
-   "band": {
-    "file": "band_comfort.etc2",
+   "sheet": {
+    "file": "mode_comfort.etc2",
     "format": "etc2rgba",
     "w": 1456,
-    "h": 484
-   },
-   "left": {
-    "file": "left_comfort.etc2",
-    "format": "etc2rgba",
-    "w": 424,
-    "h": 332
+    "h": 1100
    }
   },
   "eco": {
-   "base": {
-    "file": "base_eco.etc2",
-    "format": "etc2rgba",
-    "w": 1920,
-    "h": 720
-   },
-   "plate_patch": {
-    "file": "plate_patch_eco.etc2",
-    "format": "etc2rgba",
-    "w": 524,
-    "h": 612
-   },
-   "band": {
-    "file": "band_eco.etc2",
+   "sheet": {
+    "file": "mode_eco.etc2",
     "format": "etc2rgba",
     "w": 1456,
-    "h": 484
-   },
-   "left": {
-    "file": "left_eco.etc2",
-    "format": "etc2rgba",
-    "w": 424,
-    "h": 332
+    "h": 1100
    }
   },
   "sport": {
-   "base": {
-    "file": "base_sport.etc2",
-    "format": "etc2rgba",
-    "w": 1920,
-    "h": 720
-   },
-   "plate_patch": {
-    "file": "plate_patch_sport.etc2",
-    "format": "etc2rgba",
-    "w": 524,
-    "h": 612
-   },
-   "band": {
-    "file": "band_sport.etc2",
+   "sheet": {
+    "file": "mode_sport.etc2",
     "format": "etc2rgba",
     "w": 1456,
-    "h": 484
-   },
-   "left": {
-    "file": "left_sport.etc2",
-    "format": "etc2rgba",
-    "w": 424,
-    "h": 332
+    "h": 1100
    }
   },
   "sportp": {
-   "base": {
-    "file": "base_sportp.etc2",
-    "format": "etc2rgba",
-    "w": 1920,
-    "h": 720
-   },
-   "plate_patch": {
-    "file": "plate_patch_sportp.etc2",
-    "format": "etc2rgba",
-    "w": 524,
-    "h": 612
-   },
-   "band": {
-    "file": "band_sportp.etc2",
+   "sheet": {
+    "file": "mode_sportp.etc2",
     "format": "etc2rgba",
     "w": 1456,
-    "h": 484
-   },
-   "left": {
-    "file": "left_sportp.etc2",
-    "format": "etc2rgba",
-    "w": 424,
-    "h": 332
+    "h": 1100
    }
   }
  },
@@ -376,6 +316,30 @@
     0.09,
     0.13
    ]
+  },
+  "panel": {
+   "rect": [
+    72,
+    124,
+    1388,
+    480
+   ],
+   "tex": [
+    0,
+    0,
+    1388,
+    480
+   ],
+   "aurora": [
+    0,
+    484,
+    512,
+    192
+   ],
+   "speed": 4.0,
+   "strength": 1.0,
+   "fps": 12,
+   "ms": 450
   }
  },
  "modes": {
@@ -402,7 +366,8 @@
    "band": "spd",
    "pal": "red",
    "name": "SPORT+",
-   "ind": true
+   "ind": true,
+   "redPanel": true
   }
  },
  "palettes": {
@@ -1182,5 +1147,82 @@
    "color": "#FFFFFF",
    "font": "mode"
   }
+ },
+ "modeAtlas": {
+  "band": [
+   0,
+   0,
+   1456,
+   484
+  ],
+  "left": [
+   0,
+   488,
+   424,
+   332
+  ],
+  "patch": [
+   428,
+   488,
+   524,
+   612
+  ],
+  "size": [
+   1456,
+   1100
+  ]
+ },
+ "aurora": {
+  "blue": [
+   [
+    0,
+    0.31,
+    1
+   ],
+   [
+    0.2,
+    0.73,
+    1
+   ],
+   [
+    0.79,
+    0.94,
+    1
+   ]
+  ],
+  "cyan": [
+   [
+    0,
+    0.65,
+    0.8
+   ],
+   [
+    0.27,
+    0.87,
+    1
+   ],
+   [
+    0.84,
+    0.99,
+    1
+   ]
+  ],
+  "red": [
+   [
+    0.71,
+    0.13,
+    0.21
+   ],
+   [
+    1,
+    0.38,
+    0.31
+   ],
+   [
+    1,
+    0.89,
+    0.85
+   ]
+  ]
  }
 }

@@ -11,7 +11,7 @@ source, install both again. 0.3.8 is not verified on the car yet — the release
 
 ## Preview / design
 
-Open [preview/ker-cluster-preview.html](preview/ker-cluster-preview.html) locally with Chrome or Edge. It uses the production gauge shaders and PNGs decoded from the 23 vehicle ETC2 textures. It is a desktop emulator, not proof of real MGU operation. `tools/cluster-build/texture-source/` preserves the approved uncompressed PNG inputs; the original design sources in `design/cluster/` are retained for future edits. Do not regenerate the approved snapshot using the old `pack.py` without updating its layer-splitting logic.
+Open [preview/ker-cluster-preview.html](preview/ker-cluster-preview.html) locally with Chrome or Edge. It uses the production gauge shaders and PNGs decoded from the 13 vehicle ETC2 textures. It is a desktop emulator, not proof of real MGU operation. `tools/cluster-build/texture-source/` preserves the approved uncompressed PNG inputs; the original design sources in `design/cluster/` are retained for future edits. Do not regenerate the approved snapshot using the old `pack.py` without updating its layer-splitting logic; see `tools/cluster-build/TEXTURE-SNAPSHOT.md` for the 2026-12-12 layer split.
 
 ## Update priority
 

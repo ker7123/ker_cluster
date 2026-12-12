@@ -60,132 +60,58 @@
       "alpha_rmse": 0.52
     },
     {
-      "file": "base_comfort.etc2",
+      "file": "base.etc2",
       "width": 1920,
       "height": 720,
       "bytes": 1382400,
-      "rgb_rmse_visible": 2.39,
-      "alpha_rmse": 0.08
+      "rgb_rmse_visible": 2.37,
+      "alpha_rmse": 0.08,
+      "encoder": "idrive-apps@585571d etc2_encode.py (reference search, 2026-12-12)"
     },
     {
-      "file": "plate_patch_comfort.etc2",
-      "width": 524,
-      "height": 612,
-      "bytes": 320688,
-      "rgb_rmse_visible": 8.84,
-      "alpha_rmse": 0.56
+      "file": "panel.etc2",
+      "width": 1388,
+      "height": 676,
+      "bytes": 938288,
+      "rgb_rmse_visible": 2.43,
+      "alpha_rmse": 0.83,
+      "encoder": "idrive-apps@585571d etc2_encode.py (reference search, 2026-12-12)"
     },
     {
-      "file": "band_comfort.etc2",
+      "file": "mode_comfort.etc2",
       "width": 1456,
-      "height": 484,
-      "bytes": 704704,
-      "rgb_rmse_visible": 7.45,
-      "alpha_rmse": 0.46
+      "height": 1100,
+      "bytes": 1601600,
+      "rgb_rmse_visible": 7.28,
+      "alpha_rmse": 0.44,
+      "encoder": "idrive-apps@585571d etc2_encode.py (reference search, 2026-12-12)"
     },
     {
-      "file": "left_comfort.etc2",
-      "width": 424,
-      "height": 332,
-      "bytes": 140768,
-      "rgb_rmse_visible": 3.14,
-      "alpha_rmse": 0.64
-    },
-    {
-      "file": "base_eco.etc2",
-      "width": 1920,
-      "height": 720,
-      "bytes": 1382400,
-      "rgb_rmse_visible": 2.39,
-      "alpha_rmse": 0.08
-    },
-    {
-      "file": "plate_patch_eco.etc2",
-      "width": 524,
-      "height": 612,
-      "bytes": 320688,
-      "rgb_rmse_visible": 8.84,
-      "alpha_rmse": 0.56
-    },
-    {
-      "file": "band_eco.etc2",
+      "file": "mode_eco.etc2",
       "width": 1456,
-      "height": 484,
-      "bytes": 704704,
-      "rgb_rmse_visible": 6.72,
-      "alpha_rmse": 0.44
+      "height": 1100,
+      "bytes": 1601600,
+      "rgb_rmse_visible": 6.75,
+      "alpha_rmse": 0.43,
+      "encoder": "idrive-apps@585571d etc2_encode.py (reference search, 2026-12-12)"
     },
     {
-      "file": "left_eco.etc2",
-      "width": 424,
-      "height": 332,
-      "bytes": 140768,
-      "rgb_rmse_visible": 2.53,
-      "alpha_rmse": 0.65
-    },
-    {
-      "file": "base_sport.etc2",
-      "width": 1920,
-      "height": 720,
-      "bytes": 1382400,
-      "rgb_rmse_visible": 2.42,
-      "alpha_rmse": 0.08
-    },
-    {
-      "file": "plate_patch_sport.etc2",
-      "width": 524,
-      "height": 612,
-      "bytes": 320688,
-      "rgb_rmse_visible": 8.92,
-      "alpha_rmse": 0.59
-    },
-    {
-      "file": "band_sport.etc2",
+      "file": "mode_sport.etc2",
       "width": 1456,
-      "height": 484,
-      "bytes": 704704,
-      "rgb_rmse_visible": 6.01,
-      "alpha_rmse": 0.56
+      "height": 1100,
+      "bytes": 1601600,
+      "rgb_rmse_visible": 5.94,
+      "alpha_rmse": 0.54,
+      "encoder": "idrive-apps@585571d etc2_encode.py (reference search, 2026-12-12)"
     },
     {
-      "file": "left_sport.etc2",
-      "width": 424,
-      "height": 332,
-      "bytes": 140768,
-      "rgb_rmse_visible": 2.12,
-      "alpha_rmse": 1.01
-    },
-    {
-      "file": "base_sportp.etc2",
-      "width": 1920,
-      "height": 720,
-      "bytes": 1382400,
-      "rgb_rmse_visible": 2.47,
-      "alpha_rmse": 0.08
-    },
-    {
-      "file": "plate_patch_sportp.etc2",
-      "width": 524,
-      "height": 612,
-      "bytes": 320688,
-      "rgb_rmse_visible": 8.36,
-      "alpha_rmse": 0.64
-    },
-    {
-      "file": "band_sportp.etc2",
+      "file": "mode_sportp.etc2",
       "width": 1456,
-      "height": 484,
-      "bytes": 704704,
-      "rgb_rmse_visible": 6.01,
-      "alpha_rmse": 0.56
-    },
-    {
-      "file": "left_sportp.etc2",
-      "width": 424,
-      "height": 332,
-      "bytes": 140768,
-      "rgb_rmse_visible": 2.14,
-      "alpha_rmse": 1.01
+      "height": 1100,
+      "bytes": 1601600,
+      "rgb_rmse_visible": 5.96,
+      "alpha_rmse": 0.55,
+      "encoder": "idrive-apps@585571d etc2_encode.py (reference search, 2026-12-12)"
     }
   ]
 }

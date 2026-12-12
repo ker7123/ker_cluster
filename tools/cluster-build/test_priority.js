@@ -25,7 +25,7 @@ class Mock extends EventEmitter {
  count(z,name){let r=this.layer(z)[0];return this.anims.filter(x=>x.r===r&&x.name===name).length;}
 }
 const cr=new Mock(), ctl=G.build(cr,L,()=>({format:'etc2rgba',w:4,h:4,data:Buffer.alloc(16)}),null,()=>{});
-assert(!cr.visible(11)&&!cr.visible(13)&&!cr.visible(35));
+assert(cr.visible(11)&&!cr.visible(13)&&!cr.visible(35));
 for(let i=0;i<100;i++){ctl.speed(100);ctl.rpm(3000);advance(10);}
 assert.strictEqual(cr.count(30,'u_ny'),1);assert.strictEqual(cr.count(20,'u_ny'),1);
 console.log('PASS repeated signals: plate 1, band 1 animation for 100 identical samples each');
@@ -34,11 +34,11 @@ for(let i=0;i<100;i++){ctl.speed(100+i/2);ctl.rpm(3000+i*10);ctl.temp(60+i/2);ct
 let p=cr.count(30,'u_ny'),b=cr.count(20,'u_ny'),t=cr.count(40,'u_ty'),f=cr.count(40,'u_fy');
 assert(p>=45&&p<=52&&b>=45&&b<=52);assert(t<=6&&f<=6);assert(t>=4&&f>=4);
 console.log('PASS 100 changing samples/second: plate '+p+', band '+b+', temperature '+t+', fuel '+f+' (includes final pending update)');
-ctl.mode('sportp');advance(1000);assert(cr.visible(11)&&cr.visible(13)&&cr.visible(35));ctl.rpm(6500);advance(100);assert(cr.unis.some(x=>x.r===cr.layer(35)[0]&&x.name==='u_lvl'&&x.v[0]<264));advance(1500);assert.strictEqual(ctl.current(),'sportp');assert(!cr.visible(11)&&!cr.visible(13)&&cr.visible(35));
-ctl.show(false);assert([...cr.layers.values()].every(x=>x.o.visible===false));ctl.show(true);assert(!cr.visible(11)&&!cr.visible(13)&&cr.visible(35));
-ctl.mode('comfort');advance(2600);assert.strictEqual(ctl.current(),'comfort');assert(!cr.visible(11)&&!cr.visible(13)&&!cr.visible(35));
-cr.failOnce=true;ctl.mode('sportp');advance(1600);assert.strictEqual(ctl.current(),'sportp');assert(!cr.visible(11)&&!cr.visible(13)&&cr.visible(35));
-cr.failOnce=true;ctl.mode('eco');advance(1600);assert.strictEqual(ctl.current(),'eco');assert(!cr.visible(11)&&!cr.visible(13)&&!cr.visible(35));assert.strictEqual(cr.assets.size,11);
+ctl.mode('sportp');advance(1000);assert(cr.visible(11)&&cr.visible(13)&&cr.visible(35));ctl.rpm(6500);advance(100);assert(cr.unis.some(x=>x.r===cr.layer(35)[0]&&x.name==='u_lvl'&&x.v[0]<264));advance(1500);assert.strictEqual(ctl.current(),'sportp');assert(cr.visible(11)&&!cr.visible(13)&&cr.visible(35));
+ctl.show(false);assert([...cr.layers.values()].every(x=>x.o.visible===false));ctl.show(true);assert(cr.visible(11)&&!cr.visible(13)&&cr.visible(35));
+ctl.mode('comfort');advance(2600);assert.strictEqual(ctl.current(),'comfort');assert(cr.visible(11)&&!cr.visible(13)&&!cr.visible(35));
+cr.failOnce=true;ctl.mode('sportp');advance(1600);assert.strictEqual(ctl.current(),'sportp');assert(cr.visible(11)&&!cr.visible(13)&&cr.visible(35));
+cr.failOnce=true;ctl.mode('eco');advance(1600);assert.strictEqual(ctl.current(),'eco');assert(cr.visible(11)&&!cr.visible(13)&&!cr.visible(35));assert.strictEqual(cr.assets.size,10);
 console.log('PASS hidden idle overlays; SPORT+ indicator on entry, exit, on/off, and memory fallback');
 // Numeric speed text stays on its own 33 ms path; unrelated slow gauges cannot throttle it.
 const cr2=new Mock(), texts=[];

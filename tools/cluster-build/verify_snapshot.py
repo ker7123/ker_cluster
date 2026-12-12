@@ -8,7 +8,7 @@ L = json.loads((APP/'layout.json').read_text(encoding='utf-8'))
 C = json.loads((APP/'component.json').read_text(encoding='utf-8'))
 assets = list(L['assets'].values()) + [a for m in L['modeAssets'].values() for a in m.values()]
 manifest = {x['path'] for x in C['files']}
-assert len(assets)==23 and len({a['file'] for a in assets})==23
+assert len(assets)==len({a['file'] for a in assets})==13
 for a in assets:
     f=a['file'];w,h=a['w'],a['h']
     assert a['format']=='etc2rgba' and w%4==h%4==0 and f in manifest
@@ -30,4 +30,4 @@ catalog = ROOT/'mgu-repo.json'
 if catalog.exists():
     draft = ROOT/'release/mgu-repo.template.json'
     assert json.loads(catalog.read_text(encoding='utf-8')) == json.loads(draft.read_text(encoding='utf-8')), 'Store catalog differs from the tested draft'
-print('PASS: 23 ETC2 sizes, PNG dimensions, SHA-256, manifest, service unit and toggle archives; Store catalog checked when present')
+print('PASS: 13 ETC2 sizes, PNG dimensions, SHA-256, manifest, service unit and toggle archives; Store catalog checked when present')

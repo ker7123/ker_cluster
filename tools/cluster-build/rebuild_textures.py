@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Rebuild the approved PNG snapshot into vehicle ETC2s and the decoded PC preview.
 The external GPL encoder is a build dependency only, not bundled or shipped.
-Usage: python rebuild_textures.py --encoder /path/to/etc2_encode.py
+Usage: python rebuild_textures.py --encoder /path/to/etc2_encode.py [--only base.etc2 ...]
+(--only: encode just these; the others are decoded from their committed ETC2 for the preview)
 """
 import argparse, importlib.util, json, hashlib, subprocess, sys
 from pathlib import Path
@@ -15,7 +16,7 @@ SRC = HERE / 'texture-source'
 PREV = HERE / 'preview-data'
 
 def main():
-    p = argparse.ArgumentParser(); p.add_argument('--encoder', type=Path, required=True); args = p.parse_args()
+    p = argparse.ArgumentParser(); p.add_argument('--encoder', type=Path, required=True); p.add_argument('--only', nargs='*'); args = p.parse_args()
     spec = importlib.util.spec_from_file_location('external_etc2_encoder', args.encoder)
     enc = importlib.util.module_from_spec(spec); spec.loader.exec_module(enc)
     layout = json.loads((APP/'layout.json').read_text(encoding='utf-8'))
@@ -32,6 +33,8 @@ def main():
     # Smaller batches limit peak memory. The inverse map restores the original block order.
     for a in assets:
         name=a['file']; w,h=a['w'],a['h']; stem=Path(name).stem
+        if args.only is not None and name not in args.only:
+            Image.fromarray(enc.decode((APP/name).read_bytes(),w,h),'RGBA').save(PREV/(stem+'.png')); continue
         img=np.array(Image.open(SRC/(stem+'.png')).convert('RGBA'))
         blocks=enc.blocks_of(img)
         unique, inverse=np.unique(blocks.reshape(-1,64),axis=0,return_inverse=True)
