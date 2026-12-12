@@ -19,7 +19,7 @@
 4. Verify mode transition presentation and memory fallback on the real target (the inherited animation briefly sweeps the primary analog gauges to zero, while speed text is independent). Confirm all critical data remains available and accurate; adjust transition policy if necessary.
 5. Validate component ID/dependency ownership, MGU Store installation/uninstallation, and coexistence/migration with the old `aa_map_cluster` source. Publish a new version and root Store index only after approval.
 
-## 2026-12-12 layer split (not yet on the car)
+## 2026-12-12 layer split — released as 0.3.9 (not yet on the car)
 
 - One static base for every drive mode (`base.etc2`); the panel faces drawn again by a panel layer (z 11): SPORT+ red faded in by a uniform, an aurora in the glass (approved design: speed 4x, strength 100 %, colours per mode, `time_fps` 12). The panel_right radial light is removed. A mode change no longer sends a base sheet.
 - Each mode's band, left area and plate patch are one sheet (`mode_<mode>.etc2`, 1456x1100). Assets in a mode change, the 3 font atlases included: 14 of the renderer's 16 a client. Before the split, 0.3.8 needed 18 (7 shared + 4 per mode, twice + 3 fonts), so on the car the new mode's picture would be refused and the change would fall back to the swap without animation (an untested explanation of the step-like mode changes seen on the car).

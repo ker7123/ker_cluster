@@ -6,7 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 
-const VERSION = '0.3.8';
+const VERSION = '0.3.9';
 const HERE = __dirname;
 const STATE = process.env.KER_CLUSTER_STATE || '/var/opt/ker-cluster';
 const CR_DIR = process.env.KER_CLUSTER_CR || '/var/opt/cluster-render/current';

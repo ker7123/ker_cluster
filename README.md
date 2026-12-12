@@ -7,7 +7,7 @@
 instrument cluster only; the AA map (`ker_aa_map`), ambient lighting (`ker_ambient`) and drive logging (`ker_tools`) are separate.
 
 Moving over on the car: uninstall **Custom cluster** and **Custom cluster (ker7123)** that came from `aa_map_cluster`, add this
-source, install both again. 0.3.8 is not verified on the car yet — the release gates below still apply (test parked first).
+source, install both again. 0.3.9 (2026-12-12 layer split: one shared base, aurora panel layer, SPORT+ red panel, one sheet per mode) is released to the Store but not verified on the car yet — the release gates below still apply (test parked first).
 
 ## Preview / design
 
@@ -34,7 +34,7 @@ In SPORT and SPORT+, Plate displays RPM and Band displays speed, according to th
 - `tools/cluster-build/`: texture sources, rebuild scripts and regression tests.
 - `release/`: draft Store catalog, texture verification records and release gates.
 
-Runtime dependencies: `mgu-deploy >= 0.7.0`, `cluster-render >= 0.9.4`, and `app-privacy >= 1.0.0` for the optional toggle app. The map is optional and not bundled. Runtime component IDs, control socket and existing configuration paths have been preserved. The historical version strings are unchanged; no release version has been issued.
+Runtime dependencies: `mgu-deploy >= 0.7.0`, `cluster-render >= 0.9.4`, and `app-privacy >= 1.0.0` for the optional toggle app. The map is optional and not bundled. Runtime component IDs, control socket and existing configuration paths have been preserved. Current Store release: ker-cluster 0.3.9.
 
 ## Verification
 
