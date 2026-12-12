@@ -1,6 +1,13 @@
 # ker_cluster — BMW MGU / ID7 custom instrument cluster
 
-**Development candidate (not a vehicle release).** Independent continuation of `ker7123/aa_map_cluster` at the base revision `f80f90ee027e0916ac9f4b05a42eecbff4130371`, including the approved 2026-12-11 local design, Band left-pivot correction and unrestricted label glow. The former repository is not modified. This repository is for the instrument cluster only; AA/CarPlay map, ambient lighting and drive logging are separate projects.
+**The cluster's MGU Store source from 2026-12-12** (`ker7123/ker_cluster`, branch `main`). It replaces the `ker-cluster` /
+`ker_cluster_toggle` entries of `ker7123/aa_map_cluster` (that repository is being archived). Independent continuation of
+`aa_map_cluster` at `f80f90ee027e0916ac9f4b05a42eecbff4130371` (ker-cluster 0.3.7, the version on the car until now), with the approved
+2026-12-11 local design, Band left-pivot correction, unrestricted label glow and priority rendering. This repository is for the
+instrument cluster only; the AA map (`ker_aa_map`), ambient lighting (`ker_ambient`) and drive logging (`ker_tools`) are separate.
+
+Moving over on the car: uninstall **Custom cluster** and **Custom cluster (ker7123)** that came from `aa_map_cluster`, add this
+source, install both again. 0.3.8 is not verified on the car yet — the release gates below still apply (test parked first).
 
 ## Preview / design
 
@@ -40,6 +47,6 @@ node tools/cluster-build/test_left_fallback.js
 python tools/cluster-build/verify_snapshot.py
 ```
 
-See [release/VERIFICATION.md](release/VERIFICATION.md). The draft `release/mgu-repo.template.json` is intentionally not published as the root `mgu-repo.json`. Do not install this candidate in a vehicle or register it as a Store update until the release gates are met. Test signal loss, stock-display restoration, speed/RPM accuracy and latency while parked or on an appropriate controlled test setup; keep the original instrumentation available. Existing stock-warning and gear-cutout handling has not been redesigned.
+See [release/VERIFICATION.md](release/VERIFICATION.md). The root `mgu-repo.json` must stay identical to `release/mgu-repo.template.json` (checked by `verify_snapshot.py`). Until the release gates are met, treat each install as a parked test. Test signal loss, stock-display restoration, speed/RPM accuracy and latency while parked or on an appropriate controlled test setup; keep the original instrumentation available. Existing stock-warning and gear-cutout handling has not been redesigned.
 
 Original project attribution and licensing: see [LICENSE](LICENSE). The GPL `cluster-render` runtime and external ETC2 encoder are not redistributed. Build input sources and generated vehicle textures are included.
