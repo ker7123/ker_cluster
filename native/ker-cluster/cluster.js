@@ -6,7 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 
-const VERSION = '0.3.11';
+const VERSION = '0.3.12';
 const HERE = __dirname;
 const STATE = process.env.KER_CLUSTER_STATE || '/var/opt/ker-cluster';
 const CR_DIR = process.env.KER_CLUSTER_CR || '/var/opt/cluster-render/current';
@@ -286,7 +286,12 @@ function showEco() {
         else if (last.speed >= 3) { if (lph < 0.3) cut = 1; else kml = Math.min(99.9, last.speed / lph); }
     }
     eco.kml = kml; eco.cut = cut;
-    if (ctl) { ctl.aux('cut', cut); ctl.aux('cons', kml); }
+    if (ctl) {
+        ctl.aux('cut', cut); ctl.aux('cons', kml);
+        // 0.3.12: the ECO PRO band is the same live km/L (scale 0-60). Fuel cut: full, like the COMFORT gauge;
+        // no value (under 3 km/h, no fresh samples): 0
+        ctl.eco(cut ? 60 : kml === null ? 0 : kml);
+    }
 }
 function avgSample(v) {
     const raw = v && v.consumptionAverage1BC1;
@@ -311,7 +316,7 @@ if (process.env.KER_CLUSTER_FAKE === '1') {
         last.rpm = 1500 + 3000 * (0.5 + 0.5 * Math.sin(t * 2)); apply('rpm');
         last.temp = 90; apply('temp'); last.fuel = 0.6; apply('fuel');
         aux.nm = 250 + 200 * Math.sin(t * 1.3); aux.at = Date.now(); showAux();
-        if (ctl) { ctl.aux('cons', 8 + 10 * (0.5 + 0.5 * Math.sin(t * 0.7))); ctl.aux('avg', 10.9); }
+        if (ctl) { const k = 8 + 10 * (0.5 + 0.5 * Math.sin(t * 0.7)); ctl.aux('cons', k); ctl.eco(k); ctl.aux('avg', 10.9); }
         gb.pos = 'D'; gb.gear = 1 + Math.floor(s / 40); showGear();
         const m = ['comfort', 'sport', 'sportp', 'eco'][Math.floor(t / 0.4) % 4];   // a mode change every 8 s
         if (m !== last.mode) { last.mode = m; apply('mode'); }

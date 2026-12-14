@@ -729,7 +729,7 @@
             // null: no value (the readout shows a dash, the needle 0); avg km/L is a readout only
             aux(k, v) { if (!(k in AUX)) return; const n = v === null || v === undefined || !isFinite(+v) ? null : Math.max(0, +v); if (AUX[k] === n) return; AUX[k] = n; pushLeft(); },
             // renderer animations started per gauge since the last call (cluster.js logs them every minute)
-            rates() { const c = Mover.count; Mover.count = {}; return c; },   // instant economy (km/L), the band in ECO PRO: no signal yet
+            rates() { const c = Mover.count; Mover.count = {}; return c; },   // eco(): the ECO PRO band, live km/L from cluster.js (0.3.12)
             temp(c) {   // 50..150 °C
                 const known = c !== null && c !== undefined, y = sy0 - clamp01(((known ? c : 50) - 50) / 100) * span, now = Date.now();
                 temp.set(y, now); if (gm) gm.ty.set(y + gdy, now);

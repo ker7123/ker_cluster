@@ -1,5 +1,5 @@
 [Unit]
-Description=ker-cluster 0.3.11: ker7123's custom instrument cluster (cluster-render panel layers, signals read only)
+Description=ker-cluster 0.3.12: ker7123's custom instrument cluster (cluster-render panel layers, signals read only)
 RequiresMountsFor=/var/opt
 Wants=cluster-render.socket
 After=cluster-render.socket vsomeipd.service local-fs.target
