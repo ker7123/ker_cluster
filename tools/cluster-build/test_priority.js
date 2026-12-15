@@ -51,3 +51,18 @@ assert(speedText.values.length>=28&&speedText.values.length<=32);
 assert.strictEqual(speedText.values[speedText.values.length-1].s,'100');
 for(let i=1;i<speedText.values.length;i++)assert(speedText.values[i].t-speedText.values[i-1].t>=33);
 console.log('PASS numeric speed text: '+speedText.values.length+' updates, final value retained, >=33 ms between updates');
+
+// 0.4.1 bonus range: 0-1, then 0-2 ... when passed; also across a mode change; back to 0-1 when the car starts at 0
+const cr3=new Mock(), tx3=[], logs3=[];
+class T3 { constructor(cr,font,fref,o){this.ref=cr.effect(o);this.o=o;this.s='';tx3.push(this);} set(s){this.s=s;} }
+const c3=G.build(cr3,L,()=>({format:'etc2rgba',w:4,h:4,data:Buffer.alloc(16)}),{Font:text.Font,Text:T3,bytes:text.bytes},(s)=>logs3.push(s));
+const nums=()=>{const from=Object.keys(L.text).length+L.leftText.comfort.length+L.leftText.eco.findIndex(x=>x.q===0);return tx3.slice(from,from+5).map(t=>t.s).join(' ');};
+const yEnd=()=>{const b=L.leftGauges.eco[0],r=cr3.layer(12)[0];const a=cr3.anims.filter(x=>x.r===r&&x.name==='u_n0').pop(),u=cr3.unis.filter(x=>x.r===r&&x.name==='u_n0').pop();const v=a&&a.t>=u.t?+a.keys.split(' ').pop().split(':')[1]:u.v[0];return (v-b.y[0])/(b.y[1]-b.y[0]);};
+c3.mode('eco');advance(3000);c3.aux('bonus',0.3);advance(1500);
+assert.strictEqual(nums(),'0 0.25 0.5 0.75 1');assert(Math.abs(yEnd()-0.3)<0.01,'0.3 of 1: '+yEnd());
+c3.aux('bonus',1.0);advance(1500);assert.strictEqual(nums(),'0 0.25 0.5 0.75 1');
+c3.aux('bonus',1.1);advance(2500);assert.strictEqual(nums(),'0 0.5 1 1.5 2');assert(Math.abs(yEnd()-0.55)<0.01,'1.1 of 2: '+yEnd());
+c3.aux('bonus',2.1);advance(200);c3.mode('comfort');advance(3500);assert.strictEqual(c3.current(),'comfort');
+c3.aux('bonus',4.5);advance(500);c3.mode('eco');advance(3500);assert.strictEqual(nums(),'0 2 4 6 8');assert(Math.abs(yEnd()-4.5/8)<0.01,'4.5 of 8: '+yEnd());
+c3.aux('bonus',0);advance(2500);assert.strictEqual(nums(),'0 0.25 0.5 0.75 1');
+console.log('PASS bonus range: 0-1, 0-2, 0-8 across a mode change, back to 0-1');

@@ -26,6 +26,8 @@ with tarfile.open(a,'r:gz') as t:
     for member in t.getmembers():
         p=Path(member.name);assert not p.is_absolute() and '..' not in p.parts and not member.issym() and not member.islnk()
         if member.isfile():assert (base/p).read_bytes()==t.extractfile(member).read(),member.name
+import re
+assert re.search(r"const VERSION = '([^']+)'", (APP/'cluster.js').read_text(encoding='utf-8')).group(1) == C['version'], 'cluster.js VERSION differs from component.json'
 catalog = ROOT/'mgu-repo.json'
 if catalog.exists():
     draft = ROOT/'release/mgu-repo.template.json'

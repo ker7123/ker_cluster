@@ -1305,7 +1305,7 @@
   ]
  },
  "leftGauges": {
-  "_note": "0.3.10: bars in the left picture's pixels (424x332): s = x + K*y across the bar, y at 0 and at full. comfort: economy 0-60 top->down, recuperation cell below; eco: bonus 0-5; sport: torque kg.m 0-60, power PS 0-400",
+  "_note": "0.3.10: bars in the left picture's pixels (424x332): s = x + K*y across the bar, y at 0 and at full. comfort: economy 0-60 top->down, recuperation cell below; eco: bonus 0-1 km, then 0-2, 0-4, 0-8, 0-20, 0-40 (stages, 0.4.1); sport: torque kg.m 0-60, power PS 0-400",
   "comfort": [
    {
     "sig": "cons",
@@ -1358,10 +1358,18 @@
      318.5,
      19
     ],
-    "max": 5,
+    "max": 1,
     "n": [
      278.9,
      353.9
+    ],
+    "stages": [
+     1,
+     2,
+     4,
+     8,
+     20,
+     40
     ]
    }
   ],
@@ -1447,7 +1455,7 @@
    },
    {
     "key": "avgO",
-    "str": "\u00d8",
+    "str": "Ø",
     "align": "left",
     "glyph": 264.4,
     "base": 444.9,
@@ -1487,6 +1495,46 @@
     "size": 18.4,
     "bar": 0,
     "with": "bonus"
+   },
+   {
+    "key": "scale",
+    "q": 0,
+    "align": "left",
+    "glyph": 316.3,
+    "base": 492,
+    "size": 24.14
+   },
+   {
+    "key": "scale",
+    "q": 1,
+    "align": "left",
+    "glyph": 349.9,
+    "base": 424.9,
+    "size": 24.14
+   },
+   {
+    "key": "scale",
+    "q": 2,
+    "align": "left",
+    "glyph": 386.8,
+    "base": 349.8,
+    "size": 24.14
+   },
+   {
+    "key": "scale",
+    "q": 3,
+    "align": "left",
+    "glyph": 423.7,
+    "base": 274.6,
+    "size": 24.14
+   },
+   {
+    "key": "scale",
+    "q": 4,
+    "align": "left",
+    "glyph": 458.7,
+    "base": 208,
+    "size": 24.14
    }
   ]
  }

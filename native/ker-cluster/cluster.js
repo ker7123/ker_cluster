@@ -6,7 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 
-const VERSION = '0.3.12';
+const VERSION = '0.4.1';   // the same as component.json's: tools/cluster-build/verify_snapshot.py checks it
 const HERE = __dirname;
 const STATE = process.env.KER_CLUSTER_STATE || '/var/opt/ker-cluster';
 const CR_DIR = process.env.KER_CLUSTER_CR || '/var/opt/cluster-render/current';
@@ -53,6 +53,7 @@ cr.on('ready', () => {
     const text = cr.texts && textHelper ? { Font: textHelper.Font, Text: textHelper.Text, bytes: (b) => Buffer.from(b, 'base64') } : null;
     ctl = gauges.build(cr, L, load, text, log, { canAnimate: canAnimate });
     Object.keys(last).forEach(apply);
+    if (aux.bonus !== null) ctl.aux('bonus', aux.bonus);   // came before the renderer was ready
     ctl.show(enabled);
 });
 cr.on('refused', (op, ref, why) => log('refused ' + op + ' ' + ref + (why ? ': ' + why : '')));
@@ -252,6 +253,11 @@ signals.start([
             if (!isNum(l) || l < 0 || l >= 255) return;
             last.fuel = Math.min(1, l / TANK_L); apply('fuel'); }),
         // 0.3.10 trip average for COMFORT's Ø readout: consumptionAverage1BC1 x 0.1 in the cluster's unit
+        // 0.4.1 ECO PRO bonus range: displayRangeECOWon x 0.1 km (car 2026-12-15: 3 while the stock cluster said +0.3 km)
+        statusECORangeWon: N('KombiIF.statusECORangeWon', (v) => {
+            const r = v && v.displayRangeECOWon;
+            if (!isNum(r) || r < 0 || r >= 4093) return;
+            aux.bonus = r * 0.1; if (ctl) ctl.aux('bonus', aux.bonus); }),
         statusBordcomputerAverage: N('KombiIF.statusBordcomputerAverage', avgSample) } },
     { id: 'de.bmw.infotainment.vehicle.CDS2', tag: 'CDS2', names: {
         statusInjectionVolume: N('CDS2.statusInjectionVolume', injSample) } },
@@ -265,7 +271,7 @@ signals.start([
         statusPowerRelativRecuperation: N('Eff.statusPowerRelativRecuperation', recupSample) } }
 ], log);
 // left area (0.3.10): torque kg.m and power PS from the engine torque; economy and bonus range: signals not confirmed yet
-const aux = { nm: 0, at: 0 };
+const aux = { nm: 0, at: 0, bonus: null };
 function showAux() {
     if (!ctl) return;
     const fresh = Date.now() - aux.at < 3000, nm = fresh ? aux.nm : 0;

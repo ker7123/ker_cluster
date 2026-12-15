@@ -89,7 +89,7 @@ function loop(now) {
         // left area (0.3.10): torque from a made-up curve over rpm, power from it; economy / recuperation / bonus are made up here
         const tq = window.fakeTq !== undefined ? window.fakeTq : 30 + 22 * Math.sin(Math.min(1, v.rpm / 5000) * Math.PI * 0.6);
         ctl.aux('tq', tq); ctl.aux('ps', tq * 9.80665 * v.rpm / 7023.5);
-        ctl.aux('cons', window.fakeCons !== undefined ? window.fakeCons : 18); ctl.aux('avg', window.fakeAvg !== undefined ? window.fakeAvg : 12.5); ctl.aux('cut', window.fakeCut || 0); ctl.aux('recup', window.fakeRecup || 0); ctl.aux('bonus', window.fakeBonus !== undefined ? window.fakeBonus : 2.4);
+        ctl.aux('cons', window.fakeCons !== undefined ? window.fakeCons : 18); ctl.aux('avg', window.fakeAvg !== undefined ? window.fakeAvg : 12.5); ctl.aux('cut', window.fakeCut || 0); ctl.aux('recup', window.fakeRecup || 0); ctl.aux('bonus', window.fakeBonus !== undefined ? window.fakeBonus : 0.3);
     }
     cr.set(mapLayer, { visible: $('map').checked });
     ctl.show($('on').checked);

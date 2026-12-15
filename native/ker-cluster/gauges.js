@@ -273,16 +273,63 @@
         constructor(cr, ref, name, start, minMs) {
             this.cr = cr; this.ref = ref; this.name = name; this.minMs = minMs || MIN_MS;
             this.from = start; this.to = start; this.t0 = 0; this.dur = 1; this.anim = 0; this.last = 0; this.timer = null; this.want = start; this.hold = false;
+            this.smooth = false; this.pts = null; this.endVel = 0; this.val = start; this.valAt = 0; this.slope = 0; this.iv = 0;
             cr.uniform(ref, name, [start]);
         }
-        at(now) { const k = Math.min(1, Math.max(0, (now - this.t0) / this.dur)); return this.from + (this.to - this.from) * k; }
+        /* 0.4.1 follow (the plate, band and left needles): speed and rpm come only 7-10 times a second, and a straight move
+         * of one interval stood still whenever the next value was a little late, with a kink at every value. Now each value
+         * starts a curve (cubic Hermite) from where the needle is, at the speed it has, reaching the value a little after
+         * the next one is due, at the speed the values are changing. The needle is about 0.1 s behind its value.
+         * Sent as 5-7 straight keys: the renderer keeps replaced keys until 4,096 and then makes every animation again. */
+        follow(v, now) {
+            const gap = now - this.valAt;
+            if (gap >= 15 && gap < 400) this.iv = this.iv ? this.iv * 0.8 + gap * 0.2 : gap;
+            const sl = gap >= 15 && gap < 400 ? (v - this.val) / gap : 0, pr = this.slope;
+            // speed of the values: the gentler mean of the last two changes, none where they turn round (noise, a peak)
+            const ve = sl * pr > 0 ? 2 * sl * pr / (sl + pr) : 0;
+            this.slope = sl; this.val = v; this.valAt = now;
+            const D = gap >= 400 ? MAX_MS : Math.round(Math.max(60, Math.min(MAX_MS, (this.iv || 110) * 1.3)));
+            const p = this.at(now), dv = v - p, lim = 3 * Math.abs(dv) / D;
+            let u = this.velAt(now), e = ve;
+            if (u * dv > 0 && Math.abs(u) > lim) u = u > 0 ? lim : -lim;   // no overshoot
+            if (e * dv <= 0) e = 0; else if (Math.abs(e) > lim) e = e > 0 ? lim : -lim;
+            const n = Math.max(3, Math.min(6, Math.round(D / 35))), pts = [];
+            for (let i = 0; i <= n; i++) {
+                const t = i / n, t2 = t * t, t3 = t2 * t;
+                pts.push([Math.round(D * t), (2 * t3 - 3 * t2 + 1) * p + (t3 - 2 * t2 + t) * D * u + (3 * t2 - 2 * t3) * v + (t3 - t2) * D * e]);
+            }
+            this.pts = pts; this.from = p; this.to = v; this.endVel = e; this.t0 = now; this.dur = D;
+            return pts.map((k) => k[0] + ':' + k[1].toFixed(2)).join(' ');
+        }
+        velAt(now) {
+            const t = now - this.t0, q = this.pts;
+            if (!q || t < 0 || t >= this.dur) return 0;
+            for (let i = 1; i < q.length; i++) if (t < q[i][0]) return (q[i][1] - q[i - 1][1]) / (q[i][0] - q[i - 1][0]);
+            return 0;
+        }
+        at(now) {
+            if (this.pts) {
+                const t = now - this.t0, q = this.pts;
+                if (t <= 0) return q[0][1];
+                for (let i = 1; i < q.length; i++) if (t < q[i][0]) return q[i - 1][1] + (q[i][1] - q[i - 1][1]) * (t - q[i - 1][0]) / (q[i][0] - q[i - 1][0]);
+                return this.to;
+            }
+            const k = Math.min(1, Math.max(0, (now - this.t0) / this.dur)); return this.from + (this.to - this.from) * k;
+        }
         set(v, now) {
             this.want = v;
             if (this.timer || this.hold) return;
             // An identical target need not restart an in-flight interpolation.
-            if (Math.abs(v - this.to) < 0.05) return;
+            // (a following needle still arriving with speed is sent again: it must come to rest there)
+            if (Math.abs(v - this.to) < 0.05 && !(this.endVel && this.pts)) return;
             const wait = this.last + this.minMs - now;
             if (wait > 0) { this.timer = setTimeout(() => { this.timer = null; this.set(this.want, Date.now()); }, wait); return; }
+            if (this.smooth) {
+                const keys = this.follow(v, now); this.last = now;
+                Mover.count[this.label || this.name] = (Mover.count[this.label || this.name] || 0) + 1;
+                this.anim = this.cr.animate(this.ref, { property: 'uniform', name: this.name, anim: this.anim, keys: keys });
+                return;
+            }
             const from = this.at(now), dur = Math.max(this.minMs, Math.min(MAX_MS, now - this.last));
             this.from = from; this.to = v; this.t0 = now; this.dur = dur; this.last = now;
             Mover.count[this.label || this.name] = (Mover.count[this.label || this.name] || 0) + 1;
@@ -293,7 +340,7 @@
         // 0.3.7: played from here, a uniform sent every FRAME ms, not as a renderer animation: on the car a mode change
         // showed only its steps (the renderer's animations of it never seen), so it no longer depends on them.
         keys(k, interp, now) {
-            this.hold = true;
+            this.hold = true; this.pts = null; this.endVel = 0; this.slope = 0; this.valAt = 0;
             if (this.anim) { this.cr.stop && this.cr.stop(this.ref, this.anim); this.anim = 0; }
             if (this.timer) { clearTimeout(this.timer); this.timer = null; }
             this.track = { k: k, ease: interp !== 'linear', t0: now };
@@ -400,15 +447,21 @@
         const LG = L.leftGauges || {}, AUX = { cons: null, recup: 0, cut: 0, avg: null, bonus: null, tq: 0, ps: 0 };
         const barOf = (m, i) => { const b = LG[m] && LG[m][i]; return b && b.s ? b : null; };
         const zeroY = (m, i) => { const b = barOf(m, i); return b ? b.y[0] : 0; };
-        const valY = (m, i) => { const b = barOf(m, i); return b ? b.y[0] + (b.y[1] - b.y[0]) * Math.max(0, Math.min(1, (b.sig === 'cons' && AUX.cut ? b.max : (AUX[b.sig] || 0)) / b.max)) : 0; };
+        // 0.4.1 ECO PRO bonus range: the bar starts at 0-1 km and takes the next range (stages) when the value passes it
+        let stage = 0;
+        const maxOf = (b) => (b.stages ? b.stages[stage] : b.max);
+        const stageFor = (b, v) => { const n = b.stages.findIndex((x) => v <= x + 1e-6); return n < 0 ? b.stages.length - 1 : n; };
+        const valY = (m, i) => { const b = barOf(m, i); return b ? b.y[0] + (b.y[1] - b.y[0]) * Math.max(0, Math.min(1, (b.sig === 'cons' && AUX.cut ? b.max : (AUX[b.sig] || 0)) / maxOf(b))) : 0; };
         const FILL = { cyan: 1, cyanGrad: 2 };
         const geo = (r, m) => { if (!r) return; let pic = null; [0, 1].forEach((i) => { const b = barOf(m, i); cr.uniform(r, 'u_b' + i, b ? [b.s[0], b.s[1], b.y[0], b.y[1]] : [0, 0, 0, 0]); cr.uniform(r, 'u_m' + i, b && b.n ? b.n : [0, 0]);
             cr.uniform(r, 'u_c' + i, [b && FILL[b.fill] || 0]); if (b && b.pic) pic = b.pic; });
             cr.uniform(r, 'u_pic', pic || [-1, -1, -1, -1]); cr.uniform(r, 'u_pc', [AUX.recup > 0 ? 1 : 0]); };
         geo(leftLo, mode); geo(leftHi, mode);
-        const loN = leftLo ? [0, 1].map((i) => { const mv = new Mover(cr, leftLo, 'u_n' + i, zeroY(mode, i), 50); mv.label = 'left'; return mv; }) : [];
+        const loN = leftLo ? [0, 1].map((i) => { const mv = new Mover(cr, leftLo, 'u_n' + i, zeroY(mode, i), 50); mv.label = 'left'; mv.smooth = true; return mv; }) : [];
         const hiN = leftHi ? [0, 1].map((i) => new Mover(cr, leftHi, 'u_n' + i, zeroY(mode, i), 50)) : [];
-        let pushLeft = () => { const now = Date.now(); loN.forEach((mv, i) => mv.set(valY(mode, i), now)); };
+        // k: the value that came (0.4.1): only its own needle takes it, a repeat for another would look like a stop
+        const ofKey = (m, i, k) => { const b = barOf(m, i); return !k || !b || b.sig === k || (b.sig === 'cons' && k === 'cut'); };
+        let pushLeft = (k) => { const now = Date.now(); loN.forEach((mv, i) => { if (ofKey(mode, i, k)) mv.set(valY(mode, i), now); }); };
         let textAnim = 0;
 
         // band
@@ -426,7 +479,7 @@
         };
         palette(L.modes[mode].pal);
         const by0 = B.y0 - br[1];
-        const bandNy = new Mover(cr, band, 'u_ny', by0); bandNy.label = 'band';
+        const bandNy = new Mover(cr, band, 'u_ny', by0); bandNy.label = 'band'; bandNy.smooth = true;
         const bandShift = new Mover(cr, band, 'u_shift', 0);
         const bandLx = new Mover(cr, band, 'u_lx', 0), bandLa = new Mover(cr, band, 'u_la', 1);
 
@@ -442,7 +495,7 @@
         const lset = (m) => { cr.uniform(plate, 'u_lset', [P.labelSets.indexOf(L.modes[m].plate)]); };
         lset(mode);
         const py0 = P.y0 - pr[1];
-        const plateNy = new Mover(cr, plate, 'u_ny', py0); plateNy.label = 'plate';
+        const plateNy = new Mover(cr, plate, 'u_ny', py0); plateNy.label = 'plate'; plateNy.smooth = true;
         const plateLx = new Mover(cr, plate, 'u_lx', 0), plateLa = new Mover(cr, plate, 'u_la', 1);
 
         // SPORT+ shift lights
@@ -529,6 +582,7 @@
         }
         const ltOn = new Set();   // the readouts' mode shown now
         const ltStr = (it) => {
+            if (it.c.q !== undefined) { const b = barOf(it.m, 0); return String(+(maxOf(b) * it.c.q / 4).toFixed(2)); }   // the bonus bar's numbers
             const k = it.c.with || it.c.key, v = AUX[k];
             if (it.c.str) return it.c.with && (v === null || v === undefined) ? '' : it.c.str;
             if (k === 'cons') return (AUX.cut || AUX.recup > 0 || v === null || v === undefined) ? '\u2014' : (Math.round(v * 10) / 10).toFixed(1);
@@ -564,16 +618,40 @@
         });
         const ltShow = (m) => { ltOn.clear(); ltOn.add(m); Object.keys(ltx).forEach((k) => ltUpdate(k, false)); };
         ltShow(mode);
-        { const needles = pushLeft; pushLeft = () => { needles(); if (!busy) ltUpdate(mode, true); }; }
+        { const needles = pushLeft; pushLeft = (k) => { if (bonusStage()) { ltUpdate(mode, false); return; } needles(k); if (!busy) ltUpdate(mode, true); }; }
+
+        /* The bonus bar's next range (0.4.1): the bar runs down to 0 while the old numbers fade, the new ones come and it fills
+         * again. Only upwards; back to 0-1 km when the car's bonus starts again at 0. Unseen (another mode, a mode change): at once. */
+        let stageTimers = [];
+        const stageStop = () => { stageTimers.forEach(clearTimeout); stageTimers = []; };
+        const bonusStage = () => {
+            const b = barOf('eco', 0); if (!b || !b.stages || AUX.bonus === null) return false;
+            const to = AUX.bonus <= 0 ? 0 : Math.max(stage, stageFor(b, AUX.bonus));
+            if (to === stage || stageTimers.length) return stageTimers.length > 0;
+            if (mode !== 'eco' || busy) { stage = to; ltUpdate('eco', false); return false; }
+            const mv = loN[0], now = Date.now(), nums = (ltx.eco || []).filter((it) => it.c.q !== undefined);
+            const fade = (keys) => nums.forEach((it) => { if (it.t.ref) it.anim = cr.animate(it.t.ref, { property: 'uniform', name: 'u_color', anim: it.anim, keys: keys.map((k) => k[0] + ':0.902,0.902,0.902,' + k[1]).join(' ') }); });
+            const follow = (to2) => (ltx.eco || []).forEach((it) => { if (it.c.bar === 0) ltFollow(it, to2, Date.now()); });
+            log('bonus range 0-' + b.stages[stage] + ' -> 0-' + b.stages[to] + ' km');
+            if (mv) mv.keys([[0, mv.at(now)], [450, zeroY('eco', 0)]], EASE, now);
+            fade([[0, 1], [350, 0]]); follow(0);
+            stageTimers = [setTimeout(() => {
+                stage = AUX.bonus === null ? to : AUX.bonus <= 0 ? 0 : Math.max(to, stageFor(b, AUX.bonus)); ltUpdate('eco', false); fade([[0, 0], [350, 1]]);
+                const y = valY('eco', 0); if (mv) mv.keys([[0, zeroY('eco', 0)], [500, y]], EASE, Date.now());
+                follow(y - zeroY('eco', 0));
+            }, 500), setTimeout(() => { stageTimers = []; if (mv && mv.hold) { mv.want = valY('eco', 0); mv.release(Date.now()); } pushLeft(); }, 1100)];
+            return true;
+        };
 
         // values
         const V = { spd: 0, rpm: 0, eco: 0 };
         let busy = false;
         const plateY = (m) => py0 - Math.max(0, Math.min(8, IDX[L.modes[m].plate](V[L.modes[m].plate]))) * P.step;
         const bandY = (m) => by0 - Math.max(0, Math.min(8, IDX[L.modes[m].band](V[L.modes[m].band]))) * B.step;
-        const push = () => {
+        const push = (k) => {   // k: the value that came (spd, rpm, eco); none: all
             const now = Date.now();
-            plateNy.set(plateY(mode), now); bandNy.set(bandY(mode), now);
+            if (!k || L.modes[mode].plate === k) plateNy.set(plateY(mode), now);
+            if (!k || L.modes[mode].band === k) bandNy.set(bandY(mode), now);
             if (L.modes[mode].ind) {
                 const fr = Math.max(0, Math.min(1, (V.rpm - I.rpm0) / (I.rpm1 - I.rpm0))), seg = Math.floor(fr * I.segs + 1e-6), blink = fr >= 1 ? 1 : 0;
                 if (seg !== indSeg) { indSeg = seg; cr.uniform(ind, 'u_lvl', [(I.bot - seg / I.segs * (I.bot - I.top)) - ir[1] - (seg ? 0.5 : -999)]); }
@@ -629,7 +707,7 @@
         function change(to) {
             if (busy) { queued = to; return; }
             if (to === mode || !L.modes[to]) return;
-            busy = true;
+            busy = true; stageStop(); ltFade('eco', [[0, 1]]);
             const from = mode, next = modeSet(to);
             log('mode ' + from + ' -> ' + to);
             const t0 = Date.now();
@@ -728,19 +806,19 @@
         const clamp01 = (x) => Math.max(0, Math.min(1, x));
         return {
             speed(kmh) {
-                V.spd = Math.max(0, kmh || 0); push();
+                V.spd = Math.max(0, kmh || 0); push('spd');
                 speedWant = String(Math.round(V.spd));
                 const now = Date.now();   // speed text target update at most every 33 ms (~30 Hz)
                 if (now - lastSpeedText >= 33) { if (speedTimer) { clearTimeout(speedTimer); speedTimer = null; } lastSpeedText = now; say('speed', speedWant); }
                 else if (!speedTimer) speedTimer = setTimeout(() => { speedTimer = null; lastSpeedText = Date.now(); say('speed', speedWant); }, 33 - (now - lastSpeedText));
             },
-            rpm(r) { V.rpm = Math.max(0, r || 0); push(); },
-            eco(e) { V.eco = Math.max(0, e || 0); push(); },
+            rpm(r) { V.rpm = Math.max(0, r || 0); push('rpm'); },
+            eco(e) { V.eco = Math.max(0, e || 0); push('eco'); },
             // left area values (0.3.10): tq kg.m, ps PS, cons (economy, 0-60), recup 0..1, bonus km
             // null: no value (the readout shows a dash, the needle 0); avg km/L is a readout only
             aux(k, v) { if (!(k in AUX)) return; const n = v === null || v === undefined || !isFinite(+v) ? null : Math.max(0, +v); if (AUX[k] === n) return; AUX[k] = n;
                 if (k === 'recup') [leftLo, leftHi].forEach((r) => { if (r) cr.uniform(r, 'u_pc', [n > 0 ? 1 : 0]); });
-                pushLeft(); },
+                pushLeft(k); },
             // renderer animations started per gauge since the last call (cluster.js logs them every minute)
             rates() { const c = Mover.count; Mover.count = {}; return c; },   // eco(): the ECO PRO band, live km/L from cluster.js (0.3.12)
             temp(c) {   // 50..150 °C

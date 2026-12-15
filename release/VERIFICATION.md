@@ -34,6 +34,13 @@
 - Rate log once a minute in cluster.log (`rates/s:`): speed / rpm / torque signals in, renderer animations started for plate, band and left, renderer budget events. To decide whether the needles should be driven by the app (about 40 updates/s) instead of renderer animations.
 - Checked: PC preview stills of all four modes with made-up values, `test_left_fallback.js`, `test_priority.js`. Not run against the mock renderer this time.
 
+## 2026-12-16 — 0.4.1 (not yet on the car)
+
+- Plate, band and left needles follow their values (gauges.js `Mover.follow`): speed and rpm come 7–10 times a second, and each value used to be a straight move of one interval, so the needle stood still when the next one was late and changed speed with a kink at every value. Now each value starts a cubic curve from the needle's place and speed, sent as 4–7 linear keys over 1.3 intervals; a value only moves its own needle. `test_needle_motion.js` (made-up values, 60 frames/s): frames standing still 5 % -> 0 %, unevenness of the step 0.13 -> 0.02, behind the value 106 -> 136 ms, no overshoot, 36–46 keys/s a needle (was 14–16; the renderer makes its animations again every 4,096 replaced keys). Whether it looks smooth on the car is open.
+- ECO PRO bonus range connected: KombiIF.statusECORangeWon.displayRangeECOWon x 0.1 km (car 2026-12-15: 3 while the stock cluster said +0.3 km). The bar starts at 0–1 km in quarters and takes the next range when the value passes it (0–2, 0–4, 0–8, 0–20, 0–40): it runs to 0, the numbers change, it fills again. Back to 0–1 when the car's value is 0. Numbers are text layers (were baked), ticks at quarters (`edit_eco_bonus.py`, only `mode_eco.etc2` changed).
+- cluster.log and the on/off app said 0.3.12 in 0.4.0: VERSION fixed, `verify_snapshot.py` compares it with component.json.
+- Checked: PC preview (ECO PRO in all ranges, COMFORT unchanged), the four cluster-build tests, `verify_snapshot.py`, the service against `mock_render.js`.
+
 ## 2026-12-15 — 0.4.0 (not yet on the car)
 
 - One font for every text: Saira Expanded Black as a distance field (`sdf` 8, baked at 80 px by `tools/cluster-build/bake_sdf_font.js`, layout.json `fonts.main`), drawn at each text's design size (cluster-render 0.8.11+). Replaces the four coverage fonts (speed, gear, mode, aux); the left readouts are now Black (were ExtraBold). A mode change peaks at 12 of 16 assets (was 15).
