@@ -146,7 +146,7 @@ async function main() {
     // SPORT+ shift lights, every segment lit, with their glow (the app shows them up to the rpm's segment)
     await job('sportp', { spd: 0, rpm: 6900, oil: 50, fuel: 0, eco: 0, avg: 3 }, 'ind_lit', `(()=>{const f=document.getElementById('ind_fill'); const r=[f].concat(Array.from(document.querySelectorAll('[data-ind]')));
         const ind=document.getElementById('sport_plus_rpm_ind'); ind.style.opacity='1'; f.removeAttribute('clip-path'); r.forEach(x=>{x.style.mixBlendMode='normal';}); __only((l)=>r.some(x=>__in(x,l)));})()`);
-    // text places and the glyphs of the readout fonts
+    // text places (size, baseline) of the readouts
     {
         const p = await page(browser, 'comfort', ZERO);
         Object.assign(layout, await p.evaluate(() => {
@@ -156,32 +156,7 @@ async function main() {
                     weight: cs.fontWeight, fill: e.getAttribute('fill'), sample: e.textContent }; };
             return { text: { speed: t('speed_value'), gear: t('gear'), mode: t('mode_name') } };
         }));
-        const fonts = {};
-        for (const [k, chars] of [['speed', '0123456789-'], ['gear', 'PRNDMS0123456789-'], ['mode', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ+ ']]) {
-            const tx = layout.text[k];
-            fonts[k] = await p.evaluate(({ size, weight, chars }) => {
-                const c = document.createElement('canvas'), W = Math.ceil(size * 2), H = Math.ceil(size * 2);
-                c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true });
-                const font = weight + ' ' + size + 'px SE'; g.font = font;
-                const fm = g.measureText('0'); const asc = Math.ceil(fm.fontBoundingBoxAscent), desc = Math.ceil(fm.fontBoundingBoxDescent);
-                const glyphs = [];
-                for (const ch of chars) {
-                    g.clearRect(0, 0, W, H); g.font = font; g.fillStyle = '#fff'; g.textBaseline = 'alphabetic';
-                    const pen = Math.round(size * 0.4), base = asc + 4; g.fillText(ch, pen, base);
-                    const d = g.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
-                    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-                    const adv = Math.round(g.measureText(ch).width);
-                    if (x1 < 0) { glyphs.push({ code: ch.codePointAt(0), w: 0, h: 0, left: 0, top: 0, advance: adv, px: '' }); continue; }
-                    const w = x1 - x0 + 1, h = y1 - y0 + 1, px = [];
-                    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) px.push(d[(y * W + x) * 4 + 3]);
-                    glyphs.push({ code: ch.codePointAt(0), w, h, left: x0 - pen, top: y0 - (base - asc), advance: adv, px: btoa(String.fromCharCode.apply(null, px)) });
-                }
-                const kern = [];
-                for (const a of chars) for (const b of chars) { const k = Math.round(g.measureText(a + b).width - g.measureText(a).width - g.measureText(b).width); if (k) kern.push([a.codePointAt(0), b.codePointAt(0), k]); }
-                return { size, line: asc + desc, ascent: asc, glyphs, kerning: kern };
-            }, { size: tx.size, weight: tx.weight, chars });
-        }
-        layout.fonts = fonts;
+        // 0.4.0: the font is baked once by bake_sdf_font.js (one distance field for every size)
         await p.close();
     }
     fs.writeFileSync(path.join(OUT, 'export.json'), JSON.stringify(layout, null, 1));

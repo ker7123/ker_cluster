@@ -11,11 +11,11 @@
 //   content  30 plate       speed or RPM: fill, hatch highlight, labels, ticks turning black, label glow, needle
 //   content  35 shift       SPORT+ shift lights
 //   content  40 sub         engine temperature and fuel bars
-//   content  50 text        speed, gear, drive mode
+//   content  50 text        speed, gear, drive mode, clock, outside temperature
 // Every moving part is a uniform the renderer animates: one message per change.
 // A mode's own pictures (band, left area, plate patch: one sheet, layout.json modeAtlas) are sent when the mode comes and
 // dropped after it goes, so at most two modes' sheets are on the display at once (cluster-render: 16 assets a client,
-// the 3 fonts included; 16 MB of pixels for everyone). The base and the panel's colours never change pictures.
+// the font included; 16 MB of pixels for everyone). The base and the panel's colours never change pictures.
 (function (root, factory) {
     if (typeof module === 'object' && module.exports) module.exports = factory();
     else root.KerGauges = factory();
@@ -49,26 +49,29 @@
         f(R[2] - 0.5) + ',' + f(R[3] - 0.5) + '))) / vec2(' + f(A[0]) + ',' + f(A[1]) + '); }\n';
     const FS_SHEET = HEAD + 'uniform sampler2D u_tex;\nuniform float u_alpha;\nvoid main(){ vec4 c = texture2D(u_tex, v_uv); gl_FragColor = vec4(c.rgb, c.a*u_alpha); }\n';
     function fsLeft(K, MA) {
-        return HEAD + atFn('atL', MA.left, MA.size) + 'uniform sampler2D u_tex;\nuniform vec2 u_size;\nuniform vec2 u_org;\nuniform vec4 u_rest;\nuniform vec4 u_clip;\nuniform float u_shift;\nuniform float u_alpha;\n' +
+        return HEAD + atFn('atL', MA.left, MA.size) + 'uniform sampler2D u_tex;\nuniform vec2 u_size;\nuniform vec2 u_org;\nuniform vec4 u_rest;\nuniform vec4 u_clip;\nuniform float u_shift;\nuniform float u_alpha;\nuniform vec4 u_pic;\nuniform float u_pc;\n' +
             inBox + barFn(K) +
             'void main(){\n vec2 p = v_uv*u_size;\n vec2 sp = p + u_org;\n float s = sp.x + ' + f(K) + '*sp.y;\n' +
             ' float cl = smoothstep(u_clip.x - 1.0, u_clip.x + 1.0, s) * (1.0 - smoothstep(u_clip.y - 1.0, u_clip.y + 1.0, s)) * smoothstep(u_clip.z - 1.0, u_clip.z + 1.0, sp.y) * (1.0 - smoothstep(u_clip.w - 1.0, u_clip.w + 1.0, sp.y));\n' +
             ' vec2 q = p - vec2(u_shift, 0.0);\n vec2 r = (q - u_rest.xy) / u_rest.zw;\n float ok = inbox(r);\n' +
             ' vec4 c = texture2D(u_tex, atL(clamp(r, 0.002, 0.998)));\n vec3 col = c.rgb; float a = c.a * ok;\n' +
-            ' vec2 pp = q - u_rest.xy;\n bar(col, a, pp, u_b0, u_n0, u_m0);\n bar(col, a, pp, u_b1, u_n1, u_m1);\n' +
+            ' vec2 pp = q - u_rest.xy;\n' +
+            // 0.4.0 the battery pictogram (drawn cyan at 35%): cyan while recuperating, the gauge's grey otherwise
+            ' if (pp.x >= u_pic.x && pp.x <= u_pic.z && pp.y >= u_pic.y && pp.y <= u_pic.w && c.b > c.r + 0.3) { col = mix(vec3(0.388), vec3(0.0, 0.788, 1.0), u_pc); a = clamp(c.a / 0.35, 0.0, 1.0) * ok; }\n' +
+            ' bar(col, a, pp, u_b0, u_n0, u_m0, u_c0);\n bar(col, a, pp, u_b1, u_n1, u_m1, u_c1);\n' +
             ' gl_FragColor = vec4(col, a * cl * u_alpha);\n}\n';
     }
     /* 0.3.10: the left area's gauges (design: fill light grey #A8A8A8 at the start -> white at its end, the end follows the
      * fill; needle like the band's: white core fading at both ends, weak glow #D0E0FF 55%). One bar: b = (s0, s1, y at 0,
      * y at full) in the picture's pixels, s = x + K*y across the slanted bar; n = the needle's y. Ticks under the fill go black. */
     function barFn(K) {
-        return 'uniform vec4 u_b0;\nuniform vec4 u_b1;\nuniform float u_n0;\nuniform float u_n1;\nuniform vec2 u_m0;\nuniform vec2 u_m1;\n' +
-            'void bar(inout vec3 col, inout float a, vec2 pp, vec4 b, float n, vec2 m){\n' +
+        return 'uniform vec4 u_b0;\nuniform vec4 u_b1;\nuniform float u_n0;\nuniform float u_n1;\nuniform vec2 u_m0;\nuniform vec2 u_m1;\nuniform float u_c0;\nuniform float u_c1;\n' +
+            'void bar(inout vec3 col, inout float a, vec2 pp, vec4 b, float n, vec2 m, float cy){\n' +
             ' if (b.y <= b.x) return;\n float s = pp.x + ' + f(K) + '*pp.y;\n float inS = step(b.x, s)*step(s, b.y);\n' +
             ' float len = abs(n - b.z);\n float lo = min(b.z, n), hi = max(b.z, n);\n' +
             ' if (inS > 0.5 && len > 0.5 && pp.y >= lo && pp.y <= hi && a > 0.5) {\n' +
             '  float t = abs(pp.y - b.z) / len;\n bool tick = col.b > col.r + 0.05 && col.r < 0.3;\n' +
-            '  col = tick ? vec3(0.0) : mix(vec3(0.659), vec3(1.0), t);\n }\n' +
+            '  col = tick ? vec3(0.0) : cy > 1.5 ? mix(vec3(0.0, 0.518, 0.659), vec3(0.0, 0.788, 1.0), t) : cy > 0.5 ? vec3(0.0, 0.788, 1.0) : mix(vec3(0.659), vec3(1.0), t);\n }\n' +
             ' if (m.y <= m.x) return;\n float d = abs(pp.y - n);\n float e = smoothstep(m.x, m.x + 12.0, s) * (1.0 - smoothstep(m.y - 6.0, m.y, s));\n' +
             ' float core = (1.0 - smoothstep(0.7, 1.6, d)) * e, glow = (1.0 - smoothstep(1.2, 5.0, d)) * 0.55 * e;\n' +
             ' col = mix(col, vec3(0.816, 0.878, 1.0), glow * (1.0 - core) * (1.0 - a*0.5));\n col = mix(col, vec3(1.0), core);\n a = max(a, max(core, glow));\n}\n';
@@ -398,7 +401,10 @@
         const barOf = (m, i) => { const b = LG[m] && LG[m][i]; return b && b.s ? b : null; };
         const zeroY = (m, i) => { const b = barOf(m, i); return b ? b.y[0] : 0; };
         const valY = (m, i) => { const b = barOf(m, i); return b ? b.y[0] + (b.y[1] - b.y[0]) * Math.max(0, Math.min(1, (b.sig === 'cons' && AUX.cut ? b.max : (AUX[b.sig] || 0)) / b.max)) : 0; };
-        const geo = (r, m) => { if (r) [0, 1].forEach((i) => { const b = barOf(m, i); cr.uniform(r, 'u_b' + i, b ? [b.s[0], b.s[1], b.y[0], b.y[1]] : [0, 0, 0, 0]); cr.uniform(r, 'u_m' + i, b && b.n ? b.n : [0, 0]); }); };
+        const FILL = { cyan: 1, cyanGrad: 2 };
+        const geo = (r, m) => { if (!r) return; let pic = null; [0, 1].forEach((i) => { const b = barOf(m, i); cr.uniform(r, 'u_b' + i, b ? [b.s[0], b.s[1], b.y[0], b.y[1]] : [0, 0, 0, 0]); cr.uniform(r, 'u_m' + i, b && b.n ? b.n : [0, 0]);
+            cr.uniform(r, 'u_c' + i, [b && FILL[b.fill] || 0]); if (b && b.pic) pic = b.pic; });
+            cr.uniform(r, 'u_pic', pic || [-1, -1, -1, -1]); cr.uniform(r, 'u_pc', [AUX.recup > 0 ? 1 : 0]); };
         geo(leftLo, mode); geo(leftHi, mode);
         const loN = leftLo ? [0, 1].map((i) => { const mv = new Mover(cr, leftLo, 'u_n' + i, zeroY(mode, i), 50); mv.label = 'left'; return mv; }) : [];
         const hiN = leftHi ? [0, 1].map((i) => new Mover(cr, leftHi, 'u_n' + i, zeroY(mode, i), 50)) : [];
@@ -475,15 +481,23 @@
 
         // readouts
         const texts = {};
+        // 0.4.0: one font for every text, a distance field (sdf) drawn at each text's own size: one asset (was four)
+        const fonts = {};
+        const fontOf = (name) => {
+            if (fonts[name]) return fonts[name];
+            const fd = L.fonts[name];
+            const glyphs = fd.glyphs.map((g) => ({ code: g.code, w: g.w, h: g.h, left: g.left, top: g.top, advance: g.advance, pixels: text.bytes(g.px) }));
+            const kern = new Map(); fd.kerning.forEach((p) => kern.set(p[0] + ',' + p[1], p[2]));
+            const font = text.Font.fromGlyphs(fd.line, glyphs, kern, fd.sdf || 0);
+            return (fonts[name] = { fd: fd, font: font, ref: font.asset(cr, T) });
+        };
+        // a line of design size `size` with its baseline at `base`: the layer's top and height (the font scales to the height)
+        const lineBox = (fd, size, base) => { const h = Math.round(fd.line * size / fd.size); return { y: Math.round((base - fd.ascent * h / fd.line) * 10) / 10, h: h }; };
         if (text) {
             Object.keys(L.text).forEach((k) => {
-                const t = L.text[k], fd = L.fonts[t.font];
-                const glyphs = fd.glyphs.map((g) => ({ code: g.code, w: g.w, h: g.h, left: g.left, top: g.top, advance: g.advance, pixels: text.bytes(g.px) }));
-                const kern = new Map(); fd.kerning.forEach((p) => kern.set(p[0] + ',' + p[1], p[2]));
-                const font = text.Font.fromGlyphs(fd.line, glyphs, kern);
-                const fref = font.asset(cr, T);
+                const t = L.text[k], F = fontOf(t.font), lb = lineBox(F.fd, t.size, t.base);
                 const c = hex(t.color);
-                texts[k] = new text.Text(cr, font, fref, { target: T, klass: 'content', z: 50, x: t.rect[0], y: t.rect[1], w: t.rect[2], h: t.rect[3],
+                texts[k] = new text.Text(cr, F.font, F.ref, { target: T, klass: 'content', z: 50, x: t.rect[0], y: lb.y, w: t.rect[2], h: lb.h,
                     align: t.align, color: [c[0], c[1], c[2], 1], maxGlyphs: 16 });
                 texts[k].rgb = c;
                 if (texts[k].ref) refs.push(texts[k].ref);
@@ -493,18 +507,15 @@
         const say = (k, s) => { if (texts[k] && shown[k] !== s) { shown[k] = s; texts[k].set(s); } };
 
         // 0.3.10 left area readouts (layout.json leftText): COMFORT live km/L (moves with its needle) and the fixed trip
-        // average Ø .. km/L, ECO PRO bonus range + km (moves with its needle). One baked font ('aux'), scaled per text.
+        // average Ø .. km/L, ECO PRO bonus range + km (moves with its needle). The one font, scaled per text.
         const LT = L.leftText || {}, ltx = {};
-        if (text && L.fonts.aux) {
-            const fd = L.fonts.aux;
-            const glyphs = fd.glyphs.map((g) => ({ code: g.code, w: g.w, h: g.h, left: g.left, top: g.top, advance: g.advance, pixels: text.bytes(g.px) }));
-            const kern = new Map(); fd.kerning.forEach((p) => kern.set(p[0] + ',' + p[1], p[2]));
-            const font = text.Font.fromGlyphs(fd.line, glyphs, kern), fref = font.asset(cr, T);
+        if (text && L.fonts.main) {
+            const F = fontOf('main'), fd = F.fd, font = F.font, fref = F.ref;
             const LC = [230 / 255, 230 / 255, 230 / 255];
             Object.keys(LT).forEach((m) => {
                 if (m[0] === '_' || !L.modes[m]) return;
                 ltx[m] = LT[m].map((c) => {
-                    const sc = c.size / fd.size, h = Math.round(fd.line * sc), y = c.base - fd.ascent * sc, w = 220;
+                    const lb = lineBox(fd, c.size, c.base), sc = lb.h / fd.line, h = lb.h, y = lb.y, w = 220;
                     let x = c.x - w;
                     if (c.align !== 'right') { const g = fd.glyphs.find((q) => q.code === (c.str || '0').codePointAt(0)); x = c.glyph - (g ? g.left : 0) * sc; }
                     const t = new text.Text(cr, font, fref, { target: T, klass: 'content', z: 51, x: x, y: y, w: w, h: h, align: c.align === 'right' ? 'right' : 'left',
@@ -727,7 +738,9 @@
             eco(e) { V.eco = Math.max(0, e || 0); push(); },
             // left area values (0.3.10): tq kg.m, ps PS, cons (economy, 0-60), recup 0..1, bonus km
             // null: no value (the readout shows a dash, the needle 0); avg km/L is a readout only
-            aux(k, v) { if (!(k in AUX)) return; const n = v === null || v === undefined || !isFinite(+v) ? null : Math.max(0, +v); if (AUX[k] === n) return; AUX[k] = n; pushLeft(); },
+            aux(k, v) { if (!(k in AUX)) return; const n = v === null || v === undefined || !isFinite(+v) ? null : Math.max(0, +v); if (AUX[k] === n) return; AUX[k] = n;
+                if (k === 'recup') [leftLo, leftHi].forEach((r) => { if (r) cr.uniform(r, 'u_pc', [n > 0 ? 1 : 0]); });
+                pushLeft(); },
             // renderer animations started per gauge since the last call (cluster.js logs them every minute)
             rates() { const c = Mover.count; Mover.count = {}; return c; },   // eco(): the ECO PRO band, live km/L from cluster.js (0.3.12)
             temp(c) {   // 50..150 °C
@@ -741,6 +754,9 @@
                 setWarn('wf', (frac === null || frac === undefined) ? 0 : 1 - ss(SG.fuel[0], SG.fuel[1], frac));
             },
             gear(s) { say('gear', s || ''); },
+            // 0.4.0 bottom left, on the drive mode's line: clock 'HH:MM' (cluster.js) and outside temperature °C (null: none)
+            clock(s) { say('clock', s || ''); },
+            outside(c) { if (c === null || c === undefined || !isFinite(c)) { say('outside', ''); return; } const r = Math.round(c); say('outside', (r === 0 ? 0 : r) + '\u00b0C'); },
             mode(m) { if (L.modes[m]) change(m); },
             current() { return busy ? 'changing' : mode; },
             // all of the cluster on or off; with none of our layers visible, cluster-render gives the panel back to the

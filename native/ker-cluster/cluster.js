@@ -45,7 +45,7 @@ function load(name) {
 
 const cr = new ClusterRender('ker_cluster', process.env.KER_CLUSTER_SOCKET || DEFAULT_PATH || '/dev/shm/cluster-render/render.sock');
 let ctl = null;
-const last = { speed: 0, rpm: 0, temp: null, fuel: 0, gear: '', mode: 'comfort' };
+const last = { speed: 0, rpm: 0, temp: null, fuel: 0, gear: '', mode: 'comfort', clock: '', outside: null };
 const apply = (k) => { if (ctl) ctl[k](last[k]); };
 cr.on('ready', () => {
     log('cluster-render ready: backend ' + cr.backend + ', text ' + !!cr.texts + ', render_state ' + !!cr.renderState + ', curves ' + !!cr.curves + ', cutout ' + !!cr.cuts);
@@ -195,6 +195,18 @@ function modeOf(v) {
     return MODE_OF[a] || MODE_OF[d] || null;
 }
 
+// 0.4.0 clock 'HH:MM': the head unit's local time, or Korean time (UTC+9) when its system clock has no time zone (UTC)
+function clockText(d) {
+    const t = d.getTimezoneOffset() === 0 ? new Date(d.getTime() + 9 * 3600000) : d, utc = d.getTimezoneOffset() === 0;
+    const h = utc ? t.getUTCHours() : t.getHours(), m = utc ? t.getUTCMinutes() : t.getMinutes();
+    return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+}
+(function tickClock() {
+    const now = new Date(), s = clockText(now);
+    if (s !== last.clock) { last.clock = s; apply('clock'); }
+    setTimeout(tickClock, 60500 - (now.getSeconds() * 1000 + now.getMilliseconds()) % 60000);   // just after each minute
+})();
+
 const signals = require('./signals.js');
 const N = (name, fn) => (raw) => { note(name, raw); fn(raw); };
 signals.start([
@@ -243,6 +255,12 @@ signals.start([
         statusBordcomputerAverage: N('KombiIF.statusBordcomputerAverage', avgSample) } },
     { id: 'de.bmw.infotainment.vehicle.CDS2', tag: 'CDS2', names: {
         statusInjectionVolume: N('CDS2.statusInjectionVolume', injSample) } },
+    // 0.4.0 outside temperature: temperatureExterior x 0.5 - 40 = °C, 255 = none (Cluster Redline's notes); the last good kept
+    { id: 'de.bmw.infrastructure.EnvironmentalInformation', tag: 'Env', names: {
+        ExteriorTemperature: N('Env.ExteriorTemperature', (v) => {
+            const r = v && v.temperatureExterior;
+            if (!isNum(r) || r < 0 || r >= 255) return;
+            const c = r * 0.5 - 40; if (c !== last.outside) { last.outside = c; apply('outside'); } }) } },
     { id: 'de.bmw.infotainment.drivingexcitement.Efficiencytainment', tag: 'Eff', names: {
         statusPowerRelativRecuperation: N('Eff.statusPowerRelativRecuperation', recupSample) } }
 ], log);

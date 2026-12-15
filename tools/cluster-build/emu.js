@@ -5,7 +5,8 @@
 (function () {
 const CLASS = { ambient: 0, content: 1, overlay: 2, alert: 3 };
 const VS = 'attribute vec2 a_pos;uniform vec4 u_emurect;varying vec2 v_uv;void main(){v_uv=a_pos;vec2 p=u_emurect.xy+a_pos*u_emurect.zw;gl_Position=vec4(p.x/960.0-1.0,1.0-p.y/360.0,0.0,1.0);}';
-const TEXT_FS = 'precision mediump float;uniform sampler2D u_atlas;uniform vec4 u_color;varying vec2 v_uv;void main(){float c=texture2D(u_atlas,v_uv).r;gl_FragColor=vec4(u_color.rgb*u_color.a*c,u_color.a*c);}';
+// u_sdf as the service's sdf_factor(): 0 for a coverage atlas, else 2 x range x size x scale / line (edge about a pixel wide)
+const TEXT_FS = 'precision mediump float;uniform sampler2D u_atlas;uniform vec4 u_color;uniform float u_sdf;varying vec2 v_uv;void main(){float s=texture2D(u_atlas,v_uv).r;float c=u_sdf>0.0?clamp((s-0.5)*u_sdf+0.5,0.0,1.0):s;gl_FragColor=vec4(u_color.rgb*u_color.a*c,u_color.a*c);}';
 const TEXT_VS = 'attribute vec2 a_pos;uniform vec4 u_emurect;uniform vec4 u_uv;varying vec2 v_uv;void main(){v_uv=u_uv.xy+a_pos*u_uv.zw;vec2 p=u_emurect.xy+a_pos*u_emurect.zw;gl_Position=vec4(p.x/960.0-1.0,1.0-p.y/360.0,0.0,1.0);}';
 
 class Emu {
@@ -121,6 +122,7 @@ stop(ref, anim) {
         const width = x, x0 = l.o.x + (l.o.align === 'center' ? Math.round((l.o.w - width) / 2) : l.o.align === 'right' ? Math.round(l.o.w - width) : 0);
         const c = this._uval(l, 'u_color', performance.now()) || l.o.color || [1, 1, 1, 1]; gl.uniform4f(P.u.u_color.loc, c[0], c[1], c[2], c[3]);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, F.tex); gl.uniform1i(P.u.u_atlas.loc, 0);
+        gl.uniform1f(P.u.u_sdf.loc, F.o.sdf ? 2 * F.o.sdf * s : 0);
         codes.forEach((cp, i) => {
             const g = F.glyphs.get(cp); if (!g || !g.w) return;
             const gx = Math.round(x0 + pens[i] + g.left * s), gy = Math.round(l.o.y + g.top * s);
@@ -133,8 +135,8 @@ stop(ref, anim) {
 
 // cluster_render_text.js stand-in: same Font.fromGlyphs / asset / Text.set interface
 class Font {
-    constructor(line, glyphs, kerning) {
-        this.lineHeight = line; this.kerning = kerning || new Map(); this.glyphs = new Map();
+    constructor(line, glyphs, kerning, sdf) {
+        this.lineHeight = line; this.sdf = sdf || 0; this.kerning = kerning || new Map(); this.glyphs = new Map();
         let area = 0, widest = 0; glyphs.forEach((g) => { area += (g.w + 1) * (g.h + 1); widest = Math.max(widest, g.w + 2); });
         let w = 16; while (w < 2048 && (w * w < area || w < widest)) w *= 2;
         let x = 1, y = 1, shelf = 0; const at = [];
@@ -143,12 +145,12 @@ class Font {
         glyphs.forEach((g, i) => { for (let r = 0; r < g.h; r++) this.pixels.set(g.pixels.subarray(r * g.w, r * g.w + g.w), (at[i][1] + r) * w + at[i][0]);
             this.glyphs.set(g.code, { x: at[i][0], y: at[i][1], w: g.w, h: g.h, left: g.left, top: g.top, advance: g.advance }); });
     }
-    static fromGlyphs(line, glyphs, kerning) { return new Font(line, glyphs, kerning); }
+    static fromGlyphs(line, glyphs, kerning, sdf) { return new Font(line, glyphs, kerning, sdf); }
     asset(cr) {
         const codes = Array.from(this.glyphs.keys()).sort((a, b) => a - b);
         const glyphs = codes.map((c) => { const g = this.glyphs.get(c); return c + ':' + [g.x, g.y, g.w, g.h, g.left, g.top, g.advance].join(','); }).join(' ');
         const kern = []; this.kerning.forEach((a, k) => kern.push(k + ':' + a));
-        return cr.font({ w: this.w, h: this.h, pixels: this.pixels, line: this.lineHeight, glyphs: glyphs, kerning: kern.join(' ') });
+        return cr.font({ w: this.w, h: this.h, pixels: this.pixels, line: this.lineHeight, sdf: this.sdf, glyphs: glyphs, kerning: kern.join(' ') });
     }
 }
 class Text {

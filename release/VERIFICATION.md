@@ -34,6 +34,14 @@
 - Rate log once a minute in cluster.log (`rates/s:`): speed / rpm / torque signals in, renderer animations started for plate, band and left, renderer budget events. To decide whether the needles should be driven by the app (about 40 updates/s) instead of renderer animations.
 - Checked: PC preview stills of all four modes with made-up values, `test_left_fallback.js`, `test_priority.js`. Not run against the mock renderer this time.
 
+## 2026-12-15 — 0.4.0 (not yet on the car)
+
+- One font for every text: Saira Expanded Black as a distance field (`sdf` 8, baked at 80 px by `tools/cluster-build/bake_sdf_font.js`, layout.json `fonts.main`), drawn at each text's design size (cluster-render 0.8.11+). Replaces the four coverage fonts (speed, gear, mode, aux); the left readouts are now Black (were ExtraBold). A mode change peaks at 12 of 16 assets (was 15).
+- Clock `HH:MM` (head unit local time; UTC+9 when the system clock is UTC) and outside temperature `-3°C` (EnvironmentalInformation.ExteriorTemperature, raw x 0.5 - 40, 255 = none; Cluster Redline's notes) at the bottom left, on the drive mode's line (clock x 300, temperature right end x 640, baseline 637, 29.33).
+- COMFORT battery cell (recuperation): the cell fills with a cyan gradient (#0084A8 -> #00C9FF, like the economy fill's grey -> white) and the battery pictogram turns cyan #00C9FF while recuperating; otherwise the pictogram is the gauge's grey #636363 (layout.json leftGauges comfort[1] `fill`, `pic`; shader only, no new picture).
+- `°` added to `design/cluster/fonts/se-Black.woff2` from the original Saira (OFL). The preview emulator draws distance-field fonts as the service does (u_sdf).
+- Checked: PC preview against 0.3.12 (same places and sizes), `test_priority.js`, `test_left_fallback.js`, `verify_snapshot.py`.
+
 ## 2026-12-14 — 0.3.12 (not yet on the car)
 
 - ECO PRO band = live km/L (car drive 2026-12-14: the value was computed, 9–45 km/L in the log, but only the COMFORT readout used it; the ECO PRO band never got a value). Same calculation as COMFORT (CDS2 injection counter), scale 0–60; fuel cut: full; below 3 km/h or no fresh sample: 0.

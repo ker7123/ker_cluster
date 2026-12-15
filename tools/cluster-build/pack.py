@@ -193,15 +193,14 @@ L['layers'] = {
     'sub': {'rect': rs, 'y0': 599.78, 'y1': 449.84, 'grad': [[0, '#A8A8A8', 1], [1, '#FFFFFF', 1]]},
     'ind': {'rect': Ri, 'top': 340.874, 'bot': 579.786, 'rpm0': 4000, 'rpm1': 6800, 'segs': 10},
 }
-L['fonts'] = exp['fonts']
+# 0.4.0: one distance-field font for every text (bake_sdf_font.js writes fonts.main); kept from the layout there now
+try: L['fonts'] = json.load(open(os.path.join(APP, 'layout.json')))['fonts']
+except Exception: L['fonts'] = {}
+if 'main' not in L['fonts']: print('no fonts.main: run bake_sdf_font.js after this')
 T = exp['text']
-def trect(t, w, f):
+def ttext(t, w, align):
     x = t['x'] - w / 2 if t['anchor'] == 'middle' else t['x']
-    return [round(x), round(t['baseline'] - f['ascent']), w, f['line']]
-L['text'] = {
-    'speed': {'rect': trect(T['speed'], 330, exp['fonts']['speed']), 'align': 'center', 'color': T['speed']['fill'], 'font': 'speed'},
-    'gear': {'rect': trect(T['gear'], 220, exp['fonts']['gear']), 'align': 'left', 'color': T['gear']['fill'], 'font': 'gear'},
-    'mode': {'rect': trect(T['mode'], 360, exp['fonts']['mode']), 'align': 'center', 'color': T['mode']['fill'], 'font': 'mode'},
-}
+    return {'rect': [round(x), 0, w, 0], 'size': t['size'], 'base': t['baseline'], 'align': align, 'color': t['fill'], 'font': 'main'}
+L['text'] = {'speed': ttext(T['speed'], 330, 'center'), 'gear': ttext(T['gear'], 220, 'left'), 'mode': ttext(T['mode'], 360, 'center')}
 json.dump(L, open(os.path.join(APP, 'layout.json'), 'w'), indent=1)
 print('wrote', os.path.join(APP, 'layout.json'))
